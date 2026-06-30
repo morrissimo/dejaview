@@ -8,6 +8,8 @@ public final class ReconfigWatcher: ReconfigurationObserving, @unchecked Sendabl
 
     public init() {}
 
+    deinit { stop() }
+
     public func start(onChange: @escaping @Sendable () -> Void) {
         self.onChange = onChange
         let context = Unmanaged.passUnretained(self).toOpaque()
