@@ -1,0 +1,9 @@
+## Swift / SwiftPM
+.build/
+.swiftpm/
+*.xcodeproj
+DerivedData/
+.netrc
+
+## macOS
+.DS_Store
