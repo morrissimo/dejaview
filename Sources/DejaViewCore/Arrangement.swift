@@ -1,0 +1,43 @@
+import Foundation
+
+/// The configurable state of a single display within an arrangement.
+/// Excludes hardware facts (e.g. isBuiltin) that are not ours to set.
+public struct DisplayState: Hashable, Codable, Sendable {
+    public let uuid: DisplayUUID
+    public let mode: DisplayMode
+    public let origin: Point
+    public let mirrorOf: DisplayUUID?
+    public let isMain: Bool
+
+    public init(uuid: DisplayUUID, mode: DisplayMode, origin: Point, mirrorOf: DisplayUUID?, isMain: Bool) {
+        self.uuid = uuid
+        self.mode = mode
+        self.origin = origin
+        self.mirrorOf = mirrorOf
+        self.isMain = isMain
+    }
+
+    init(_ display: Display) {
+        self.init(uuid: display.uuid, mode: display.mode, origin: display.origin,
+                  mirrorOf: display.mirrorOf, isMain: display.isMain)
+    }
+}
+
+/// A complete, savable display layout. Stored sorted by UUID so equality and
+/// JSON encoding are deterministic regardless of enumeration order.
+public struct Arrangement: Hashable, Codable, Sendable {
+    public let displays: [DisplayState]
+
+    public init(displays: [DisplayState]) {
+        self.displays = displays.sorted { $0.uuid.rawValue < $1.uuid.rawValue }
+    }
+
+    public init(from displays: [Display]) {
+        self.init(displays: displays.map(DisplayState.init))
+    }
+
+    /// The configurable state for a given display, if present.
+    public func state(for uuid: DisplayUUID) -> DisplayState? {
+        displays.first { $0.uuid == uuid }
+    }
+}
