@@ -1,0 +1,43 @@
+import ArgumentParser
+import Foundation
+import DejaViewCore
+
+struct Install: ParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "install",
+        abstract: "Install and load the LaunchAgent so the daemon runs at login.")
+
+    func run() throws {
+        let binary = CommandLine.arguments[0]
+        let resolved = (binary as NSString).isAbsolutePath
+            ? binary
+            : FileManager.default.currentDirectoryPath + "/" + binary
+        let xml = LaunchAgentPlist.make(label: Env.label, binaryPath: resolved,
+                                        logDirectory: Env.logDirectory.path)
+        try FileManager.default.createDirectory(
+            at: Env.launchAgentURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(xml.utf8).write(to: Env.launchAgentURL, options: .atomic)
+        try runLaunchctl(["load", "-w", Env.launchAgentURL.path])
+        print("Installed and loaded \(Env.launchAgentURL.path)")
+    }
+}
+
+struct Uninstall: ParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "uninstall",
+        abstract: "Unload and remove the LaunchAgent.")
+
+    func run() throws {
+        try? runLaunchctl(["unload", "-w", Env.launchAgentURL.path])
+        try? FileManager.default.removeItem(at: Env.launchAgentURL)
+        print("Uninstalled \(Env.launchAgentURL.path)")
+    }
+}
+
+@discardableResult
+func runLaunchctl(_ args: [String]) throws -> Int32 {
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+    p.arguments = args
+    try p.run()
+    p.waitUntilExit()
+    return p.terminationStatus
+}
