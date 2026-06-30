@@ -7,6 +7,15 @@ public final class Daemon: @unchecked Sendable {
     private let applier: DisplayApplying
     private let store: ProfileStoring
     private let log: (String) -> Void
+    // isSuppressing guards only against a synchronous re-entrant call to
+    // handleSettled() that could occur if apply() called back into this object
+    // before returning. It does NOT guard against the async apply→reconfig→apply
+    // loop that happens via the watcher: by the time the reconfiguration event
+    // arrives (roughly one quietPeriod later), isSuppressing has already been
+    // reset by the `defer` block. The actual protection against that loop is
+    // idempotency: once our apply succeeds, the layout matches the profile, so
+    // PlanBuilder yields an empty plan → DecisionEngine returns .alreadyCorrect
+    // → no second apply is issued.
     private(set) public var isSuppressing = false
 
     public init(reader: DisplayReading,

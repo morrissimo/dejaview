@@ -39,7 +39,9 @@ private func display(_ id: String, x: Int) -> Display {
             origin: Point(x: x, y: 0), mirrorOf: nil, isMain: false)
 }
 
-@Test func burstOfChangesAppliesExactlyOnceAfterQuietPeriod() {
+@Test func startupRestoresProfileWithoutWatcherEvent() {
+    // Arrange: a stored profile whose fingerprint matches the current displays
+    // but whose arrangement differs (B should be at x:500, is at x:0).
     let target = [display("A", x: 0), display("B", x: 500)]
     let profile = Profile(name: "desk", fingerprint: Fingerprint(displays: target),
                           arrangement: Arrangement(from: target))
@@ -49,7 +51,33 @@ private func display(_ id: String, x: Int) -> Display {
     let watcher = FakeWatcher()
     let clock = FakeClock()
     let runner = DaemonRunner(daemon: daemon, watcher: watcher, clock: clock, quietPeriod: 2.0)
+
+    // Act: call run() only; no watcher.fire(). The startup scheduleAfter(0)
+    // enqueues at deadline 0; advance(to: clock.current) makes it due.
     runner.run()
+    clock.advance(to: clock.current)   // deadline 0 <= current(0) → fires
+
+    // Assert: profile was applied without any watcher event.
+    #expect(applier.applied.count == 1)
+}
+
+@Test func burstOfChangesAppliesExactlyOnceAfterQuietPeriod() {
+    let target = [display("A", x: 0), display("B", x: 500)]
+    let profile = Profile(name: "desk", fingerprint: Fingerprint(displays: target),
+                          arrangement: Arrangement(from: target))
+    let applier = RecordingApplier()
+    // Start with an empty store so the startup evaluation (scheduleAfter(0))
+    // produces no apply. The profile is injected before the burst begins.
+    let store = FakeStore([])
+    let daemon = Daemon(reader: reader([display("A", x: 0), display("B", x: 0)]),
+                        applier: applier, store: store)
+    let watcher = FakeWatcher()
+    let clock = FakeClock()
+    let runner = DaemonRunner(daemon: daemon, watcher: watcher, clock: clock, quietPeriod: 2.0)
+    runner.run()
+    // Flush the startup scheduleAfter(0) action (no-op: store is empty).
+    clock.advance(to: clock.current)
+    store.profiles = [profile]
 
     // Burst of three changes within the quiet window.
     clock.current = 10.0; watcher.fire()

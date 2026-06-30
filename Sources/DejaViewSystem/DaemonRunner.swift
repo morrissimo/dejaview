@@ -21,6 +21,11 @@ public final class DaemonRunner: @unchecked Sendable {
 
     public func run() {
         watcher.start { [weak self] in self?.handleChange() }
+        // Evaluate current state once at startup so a matching profile is restored
+        // even when the daemon launches while already docked (no reconfiguration
+        // event will fire). Routed through the clock so handleSettled() always runs
+        // on the clock's single serial queue (isSuppressing is not synchronized).
+        clock.scheduleAfter(0) { [weak self] in self?.daemon.handleSettled() }
     }
 
     private func handleChange() {
