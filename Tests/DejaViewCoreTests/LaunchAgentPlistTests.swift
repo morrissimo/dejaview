@@ -1,0 +1,29 @@
+import Testing
+import Foundation
+@testable import DejaViewCore
+
+@Test func plistContainsLabelBinaryAndDaemonArg() {
+    let xml = LaunchAgentPlist.make(
+        label: "com.emthree.dejaview",
+        binaryPath: "/usr/local/bin/dejaview",
+        logDirectory: "/Users/x/Library/Logs/dejaview")
+    #expect(xml.contains("<string>com.emthree.dejaview</string>"))
+    #expect(xml.contains("<string>/usr/local/bin/dejaview</string>"))
+    #expect(xml.contains("<string>daemon</string>"))
+    #expect(xml.contains("<key>RunAtLoad</key>"))
+    #expect(xml.contains("<key>KeepAlive</key>"))
+    #expect(xml.contains("/Users/x/Library/Logs/dejaview"))
+}
+
+@Test func plistIsParseablePropertyList() throws {
+    let xml = LaunchAgentPlist.make(
+        label: "com.emthree.dejaview",
+        binaryPath: "/usr/local/bin/dejaview",
+        logDirectory: "/tmp/logs")
+    let data = Data(xml.utf8)
+    let obj = try PropertyListSerialization.propertyList(from: data, format: nil)
+    let dict = try #require(obj as? [String: Any])
+    #expect(dict["Label"] as? String == "com.emthree.dejaview")
+    let args = try #require(dict["ProgramArguments"] as? [String])
+    #expect(args == ["/usr/local/bin/dejaview", "daemon"])
+}
