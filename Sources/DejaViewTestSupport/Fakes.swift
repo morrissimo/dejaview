@@ -22,3 +22,11 @@ public final class RecordingApplier: DisplayApplying, @unchecked Sendable {
         onApply?()
     }
 }
+
+/// In-memory profile store for tests.
+public final class FakeStore: ProfileStoring, @unchecked Sendable {
+    public var profiles: [Profile]
+    public init(_ profiles: [Profile] = []) { self.profiles = profiles }
+    public func load() throws -> [Profile] { profiles }
+    public func save(_ profiles: [Profile]) throws { self.profiles = profiles }
+}
