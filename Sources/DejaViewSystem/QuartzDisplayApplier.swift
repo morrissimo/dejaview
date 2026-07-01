@@ -68,9 +68,9 @@ public struct QuartzDisplayApplier: DisplayApplying {
 
     private static func liveDisplayIDsByUUID() throws -> [DisplayUUID: CGDirectDisplayID] {
         var count: UInt32 = 0
-        guard CGGetActiveDisplayList(0, nil, &count) == .success else { throw ApplyError.enumerationFailed }
+        guard CGGetOnlineDisplayList(0, nil, &count) == .success else { throw ApplyError.enumerationFailed }
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
-        guard CGGetActiveDisplayList(count, &ids, &count) == .success else { throw ApplyError.enumerationFailed }
+        guard CGGetOnlineDisplayList(count, &ids, &count) == .success else { throw ApplyError.enumerationFailed }
         var map: [DisplayUUID: CGDirectDisplayID] = [:]
         for id in ids {
             if let u = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue() {
