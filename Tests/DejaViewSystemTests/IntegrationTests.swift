@@ -19,3 +19,21 @@ private let hwTestCondition: ConditionTrait = .enabled(
     let b = try QuartzDisplayReader().currentState()
     #expect(a.fingerprint == b.fingerprint)  // UUIDs stable across reads
 }
+
+/// Confirms that when a hardware mirror is present, the reader sees it and its master.
+/// Skips (not fails) when DEJAVIEW_HW_TEST is unset or when no mirrored display is attached.
+@Test(hwTestCondition) func readerIncludesMirroredDisplayWhenPresent() throws {
+    let state = try QuartzDisplayReader().currentState()
+    let mirrored = state.displays.filter { $0.mirrorOf != nil }
+    guard !mirrored.isEmpty else {
+        // No mirror present in the current hardware setup — skip gracefully.
+        return
+    }
+    let allUUIDs = Set(state.displays.map { $0.uuid })
+    for panel in mirrored {
+        // mirrorOf is guaranteed non-nil by the filter above
+        let masterUUID = panel.mirrorOf!
+        #expect(allUUIDs.contains(masterUUID),
+                "mirrored panel \(panel.uuid) points at master \(masterUUID) which must also appear in the display list")
+    }
+}

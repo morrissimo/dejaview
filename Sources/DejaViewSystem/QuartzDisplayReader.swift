@@ -8,11 +8,11 @@ public struct QuartzDisplayReader: DisplayReading {
 
     public func currentState() throws -> CurrentState {
         var count: UInt32 = 0
-        guard CGGetActiveDisplayList(0, nil, &count) == .success else {
+        guard CGGetOnlineDisplayList(0, nil, &count) == .success else {
             throw ReaderError.enumerationFailed
         }
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
-        guard CGGetActiveDisplayList(count, &ids, &count) == .success else {
+        guard CGGetOnlineDisplayList(count, &ids, &count) == .success else {
             throw ReaderError.enumerationFailed
         }
         let mainID = CGMainDisplayID()
