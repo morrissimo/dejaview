@@ -51,7 +51,10 @@ private func state(_ id: String, w: Int = 100, h: Int = 100, hz: Double = 60, sc
     #expect(plan.ops == [.setMain(DisplayUUID("B"))])
 }
 
-@Test func opsAreOrderedModeThenMirrorThenOriginThenMain() {
+// (d) Renamed + preserved: the new full ordering is unsetMirror→mode→origin→setMirror→main.
+// This test exercises the non-mirror portion (mode, origin, main) and confirms their
+// relative order is unchanged: mode before origin before main.
+@Test func opsAreOrderedUnmirrorThenModeThenOriginThenMirrorThenMain() {
     let from = Arrangement(displays: [state("A", w: 1920, h: 1080, x: 0, main: false)])
     let to = Arrangement(displays: [state("A", w: 2560, h: 1440, x: 300, main: true)])
     let plan = PlanBuilder.plan(from: from, to: to)
@@ -68,4 +71,56 @@ private func state(_ id: String, w: Int = 100, h: Int = 100, hz: Double = 60, sc
     let to = Arrangement(displays: [state("A"), state("B", x: 100, main: false)])
     let plan = PlanBuilder.plan(from: from, to: to)
     #expect(plan.ops.contains(.setOrigin(DisplayUUID("B"), Point(x: 100, y: 0))))
+}
+
+// --- NEW MIRROR-AWARE TESTS ---
+
+// (a) When the target says a display should be mirrored, only setMirror is emitted —
+//     setMode and setOrigin must be absent even when mode/origin differ.
+@Test func mirroredTargetEmitsOnlySetMirrorNotModeOrOrigin() {
+    // B currently extends at (100, 0) with 1920×1080; target says B should mirror A.
+    // The mode and origin differ, but because B will be mirrored we must NOT set them.
+    let from = Arrangement(displays: [state("A"), state("B", w: 1920, h: 1080, x: 100)])
+    let to   = Arrangement(displays: [state("A"), state("B", w: 2560, h: 1440, x: 0, mirrorOf: "A")])
+    let plan = PlanBuilder.plan(from: from, to: to)
+    #expect(plan.ops == [.setMirror(DisplayUUID("B"), of: DisplayUUID("A"))])
+}
+
+// (b) When a currently-mirrored display should become extended, unsetMirror must come
+//     BEFORE that display's setMode and setOrigin ops.
+@Test func unmirroredTargetEmitsUnsetMirrorBeforeModeAndOrigin() {
+    // B currently mirrors A; target says B should extend with a new mode at (100, 0).
+    let from = Arrangement(displays: [state("A"), state("B", w: 1920, h: 1080, x: 0, mirrorOf: "A")])
+    let to   = Arrangement(displays: [state("A"), state("B", w: 2560, h: 1440, x: 100)])
+    let plan = PlanBuilder.plan(from: from, to: to)
+    #expect(plan.ops == [
+        .unsetMirror(DisplayUUID("B")),
+        .setMode(DisplayUUID("B"), DisplayMode(width: 2560, height: 1440, refreshHz: 60, scale: 1)),
+        .setOrigin(DisplayUUID("B"), Point(x: 100, y: 0)),
+    ])
+}
+
+// (c) The identical-monitor role swap: A was extended, B was mirroring C; now A should
+//     mirror C and B should extend. Verifies the full unsetMirror→origin→setMirror ordering.
+@Test func identicalMonitorRoleSwapProducesCorrectOps() {
+    // Before: A extends at (200, 0); B mirrors built-in C; C is main.
+    // After:  A mirrors C; B extends at (200, 0); C still main.
+    let from = Arrangement(displays: [
+        state("A", w: 1920, h: 1080, x: 200),
+        state("B", w: 1920, h: 1080, x: 0, mirrorOf: "C"),
+        state("C", w: 1920, h: 1080, x: 0, main: true),
+    ])
+    let to = Arrangement(displays: [
+        state("A", w: 1920, h: 1080, x: 0, mirrorOf: "C"),
+        state("B", w: 1920, h: 1080, x: 200),
+        state("C", w: 1920, h: 1080, x: 0, main: true),
+    ])
+    let plan = PlanBuilder.plan(from: from, to: to)
+    // unsetMirror(B) → setOrigin(B, 200, 0) → setMirror(A, C)
+    // (no setMode: both A and B have the same mode in from and to)
+    #expect(plan.ops == [
+        .unsetMirror(DisplayUUID("B")),
+        .setOrigin(DisplayUUID("B"), Point(x: 200, y: 0)),
+        .setMirror(DisplayUUID("A"), of: DisplayUUID("C")),
+    ])
 }
