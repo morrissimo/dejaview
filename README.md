@@ -4,9 +4,18 @@ DéjàView remembers and auto-restores your macOS display arrangements.
 
 ## The Problem
 
-When you reconnect a dock or external displays to your Mac, macOS forgets the window positions and sizes from before the disconnect. DéjàView solves this by capturing display layouts as named profiles and automatically applying the matching one when that exact set of displays reconnects.
+When you reconnect a dock or external displays to your Mac, macOS often restores the *wrong* arrangement — most painfully when you have two identical monitors, where macOS can silently swap which panel mirrors and which extends on each reconnect. DéjàView captures your display layouts as named profiles (including mirror relationships) and, via a lightweight background daemon, automatically re-applies the matching one the moment that exact set of displays reconnects.
+
+Each display is identified by a stable UUID anchored to its EDID serial, so DéjàView can tell two otherwise-identical monitors apart and pin each to its correct role.
+
+## Requirements
+
+- **macOS 13 or later** at runtime (uses native Quartz display APIs).
+- **Xcode 16 / Swift 6** to build from source. See [Building on Command Line Tools only](#building-on-command-line-tools-only-no-xcode) if you don't have full Xcode installed.
 
 ## Installation
+
+DéjàView is distributed as source — you build it yourself.
 
 1. Build the release binary:
    ```bash
@@ -18,17 +27,31 @@ When you reconnect a dock or external displays to your Mac, macOS forgets the wi
    cp .build/release/dejaview /usr/local/bin/
    ```
 
-3. Install the LaunchAgent daemon:
+3. (Optional but recommended) ad-hoc code-sign it so macOS gives it a stable
+   identity and stops re-prompting the background-item notice on every rebuild:
+   ```bash
+   codesign --force --sign - /usr/local/bin/dejaview
+   ```
+
+4. Install the LaunchAgent daemon:
    ```bash
    dejaview install
    ```
 
-The daemon will now start on login and automatically apply matching profiles when displays reconnect.
+The daemon now starts at login and re-applies matching profiles automatically
+when displays reconnect.
+
+> **Heads-up — "can run in the background" / "unknown developer":** because the
+> binary isn't signed with a paid Apple Developer ID, macOS shows a background-item
+> notification on install. This is expected and harmless — approve it under
+> **System Settings → General → Login Items & Extensions** so the daemon may start
+> at login. The ad-hoc signing step above quiets the repeat notifications but the
+> "unknown developer" label only goes away with a paid Developer ID + notarization.
 
 ## Usage
 
 ### Save a layout
-Capture your current display arrangement as a named profile:
+Arrange your displays how you like, then capture the current arrangement as a named profile:
 ```bash
 dejaview save desk
 dejaview save home
@@ -39,8 +62,6 @@ See all saved profiles and which one matches your current displays:
 ```bash
 dejaview list
 ```
-
-Output shows profile names, display count, and marks the current match (if any).
 
 ### Check current state
 See what displays are connected now and whether a profile matches:
@@ -61,7 +82,7 @@ dejaview rm desk
 ```
 
 ### Daemon control
-View daemon status or run the daemon manually:
+Run the daemon in the foreground (normally launchd does this for you):
 ```bash
 dejaview daemon
 ```
@@ -73,22 +94,52 @@ dejaview uninstall
 
 ## How Matching Works
 
-Profiles match by **exact display-set identity**. Each display has a stable UUID. A profile applies only when your Mac is connected to exactly the same set of displays (by UUID) that were connected when you saved it.
+Profiles match by **exact display-set identity**. Each display has a stable UUID
+(anchored to its EDID serial). A profile applies only when your Mac is connected
+to exactly the same set of displays (by UUID) that were connected when you saved it.
 
 This means:
-- If you save a profile with displays A, B, and C connected, it will only apply when A, B, and C are all connected together.
-- Subset matching (applying a 2-display profile when 3 displays are connected) is not supported.
-- Display order and position changes are captured and restored.
+- If you save a profile with displays A, B, and C connected, it only applies when
+  A, B, and C are *all* connected together.
+- Subset matching (applying a 2-display profile when 3 displays are connected) is
+  not supported.
+- Positions, resolutions, the main display, and **mirror relationships** are all
+  captured and restored.
+- When no saved profile matches the currently-connected set (e.g. you undock to
+  just the laptop screen), the daemon does nothing — it only ever acts on setups
+  you've explicitly saved.
+
+The daemon is event-driven: it sleeps until macOS reports a display change, waits
+briefly for the change to settle, then applies the matching profile once. Because
+`apply` is idempotent (it does nothing when the layout already matches), it never
+loops on the reconfiguration its own changes trigger.
 
 ## Profile Storage
 
-Profiles are stored at `~/.config/dejaview/profiles.json` as JSON. You can inspect or manually edit them, but the normal interface is the CLI.
+Profiles are stored at `~/.config/dejaview/profiles.json` as JSON. You can inspect
+or hand-edit them, but the CLI is the normal interface.
 
-## Requirements
+## Logs
 
-- **macOS 13 or later** (uses native Quartz APIs for display detection and management)
-- Swift 6.0 or later (for building from source)
+The daemon writes to `~/Library/Logs/dejaview/`:
+- `dejaview.log` — what the daemon decided and did (applied a profile, already
+  matched, no match).
+- `dejaview.out.log` / `dejaview.err.log` — the LaunchAgent's stdout/stderr.
+
+## Building on Command Line Tools only (no Xcode)
+
+On a Mac with only the Command Line Tools installed (no full Xcode), the toolchain
+doesn't vend the `Testing` module, so it's pulled in as a test-only package
+dependency (the product binary depends only on swift-argument-parser). Running the
+test suite there also needs the SDK's libc++ headers on the include path — without
+them you'll hit `'atomic' file not found`. Prefix swift commands with:
+
+```bash
+CPLUS_INCLUDE_PATH=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1 swift test
+```
+
+Machines with full Xcode installed don't need any of this.
 
 ---
 
-**License:** MIT — Copyright 2026 Robert <robert@emthree.com>
+**License:** MIT — see [LICENSE](LICENSE).
