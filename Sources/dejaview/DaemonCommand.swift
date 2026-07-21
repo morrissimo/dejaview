@@ -1,3 +1,4 @@
+import AppKit
 import ArgumentParser
 import Foundation
 import DejaViewCore
@@ -18,6 +19,16 @@ struct Daemon: ParsableCommand {
                 try? Data(line.utf8).write(to: logURL)
             }
         }
+        // Establish an NSApplication (WindowServer) connection BEFORE registering the
+        // reconfiguration watcher. CGDisplayRegisterReconfigurationCallback only
+        // delivers callbacks to a process that holds such a connection: a bare CLI
+        // launchd agent receives NONE, no matter how the run loop is pumped (proven on
+        // hardware — dispatchMain and CFRunLoopRun both went deaf). NSApplication.run()
+        // supplies both the WindowServer connection and the main run loop. .prohibited
+        // keeps the daemon headless — no Dock icon, no menu bar.
+        let app = NSApplication.shared
+        app.setActivationPolicy(.prohibited)
+
         let core = DejaViewCore.Daemon(reader: Env.reader(),
                                        applier: Env.applier(),
                                        store: Env.store(),
@@ -25,6 +36,8 @@ struct Daemon: ParsableCommand {
         let runner = DaemonRunner(daemon: core, watcher: ReconfigWatcher(), clock: RealClock())
         runner.run()
         log("dejaview daemon started")
-        dispatchMain()  // never returns
+        withExtendedLifetime(runner) {
+            app.run()  // live WindowServer connection + main run loop; never returns
+        }
     }
 }
