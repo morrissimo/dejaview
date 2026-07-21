@@ -142,4 +142,4 @@ Machines with full Xcode installed don't need any of this.
 
 ---
 
-**License:** MIT — see [LICENSE](LICENSE).
+**License:** Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
