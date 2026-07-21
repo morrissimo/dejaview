@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Robert Morris
+
 import Foundation
 
 /// Pure policy: given the live displays and the saved profiles, decide whether

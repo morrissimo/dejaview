@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Robert Morris
+
 import Foundation
 
 /// A named, saved display arrangement, keyed by the set of displays it applies to.

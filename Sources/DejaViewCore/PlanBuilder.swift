@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Robert Morris
+
 import Foundation
 
 /// Computes the minimal ordered list of operations to turn `current` into `target`.

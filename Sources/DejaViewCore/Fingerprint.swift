@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Robert Morris
+
 import Foundation
 
 /// The identity of a display *set* — exactly which monitors are connected,

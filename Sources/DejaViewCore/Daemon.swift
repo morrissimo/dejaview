@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Robert Morris
+
 import Foundation
 
 /// Orchestrates one settle→read→decide→apply cycle. Lives in Core (not System)
