@@ -26,18 +26,24 @@ struct Daemon: ParsableCommand {
         // hardware — dispatchMain and CFRunLoopRun both went deaf). NSApplication.run()
         // supplies both the WindowServer connection and the main run loop. .prohibited
         // keeps the daemon headless — no Dock icon, no menu bar.
-        let app = NSApplication.shared
-        app.setActivationPolicy(.prohibited)
+        //
+        // NSApplication is @MainActor-isolated; ArgumentParser invokes this run() on
+        // the process main thread, so assumeIsolated asserts that fact and lets us call
+        // the AppKit APIs under Swift 6 strict concurrency.
+        MainActor.assumeIsolated {
+            let app = NSApplication.shared
+            app.setActivationPolicy(.prohibited)
 
-        let core = DejaViewCore.Daemon(reader: Env.reader(),
-                                       applier: Env.applier(),
-                                       store: Env.store(),
-                                       log: log)
-        let runner = DaemonRunner(daemon: core, watcher: ReconfigWatcher(), clock: RealClock())
-        runner.run()
-        log("dejaview daemon started")
-        withExtendedLifetime(runner) {
-            app.run()  // live WindowServer connection + main run loop; never returns
+            let core = DejaViewCore.Daemon(reader: Env.reader(),
+                                           applier: Env.applier(),
+                                           store: Env.store(),
+                                           log: log)
+            let runner = DaemonRunner(daemon: core, watcher: ReconfigWatcher(), clock: RealClock())
+            runner.run()
+            log("dejaview daemon started")
+            withExtendedLifetime(runner) {
+                app.run()  // live WindowServer connection + main run loop; never returns
+            }
         }
     }
 }
