@@ -8,5 +8,8 @@ DerivedData/
 ## macOS
 .DS_Store
 
+## Scratch / temp working files
+tmp/
+
 ## Claude Code — personal, machine-specific overrides
 .claude/settings.local.json
