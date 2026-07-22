@@ -2,6 +2,9 @@
 
 DéjàView remembers and auto-restores your macOS display arrangements.
 
+[![CI](https://github.com/morrissimo/dejaview/actions/workflows/ci.yml/badge.svg)](https://github.com/morrissimo/dejaview/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 ## The Problem
 
 When you reconnect a dock or external displays to your Mac, macOS often restores the *wrong* arrangement — most painfully when you have two identical monitors, where macOS can silently swap which panel mirrors and which extends on each reconnect. DéjàView captures your display layouts as named profiles (including mirror relationships) and, via a lightweight background daemon, automatically re-applies the matching one the moment that exact set of displays reconnects.
@@ -62,11 +65,24 @@ See all saved profiles and which one matches your current displays:
 ```bash
 dejaview list
 ```
+Example output:
+```text
+desk  [3 displays] (matches now)
+home  [2 displays]
+```
 
 ### Check current state
 See what displays are connected now and whether a profile matches:
 ```bash
 dejaview status
+```
+Example output:
+```text
+Connected displays:
+  4B95DB79-75CB-E863-8B06-FE33591EDA65 [built-in] 1792x1120@59 at (0,0) main
+  D8629C5E-917D-841E-0401-C00E0ECD20D7 [external] 1920x1080@60 at (1792,136)
+  AFB0F297-2EC6-E701-FF65-BA5502CEF699 [external] 1920x1200@60 at (0,0) mirrors 4B95DB79-75CB-E863-8B06-FE33591EDA65
+Decision: layout already matches 'desk'.
 ```
 
 ### Apply a profile
@@ -125,6 +141,24 @@ The daemon writes to `~/Library/Logs/dejaview/`:
 - `dejaview.log` — what the daemon decided and did (applied a profile, already
   matched, no match).
 - `dejaview.out.log` / `dejaview.err.log` — the LaunchAgent's stdout/stderr.
+
+## Development
+
+Run the test suite:
+```bash
+swift test
+```
+The suite is unit tests plus three hardware-gated integration tests that drive real
+displays; the gated tests are skipped unless you opt in on a real multi-display Mac:
+```bash
+DEJAVIEW_HW_TEST=1 swift test
+```
+CI runs `swift build` + `swift test` on macOS with Swift 6 on every push.
+
+The code is organized as ports-and-adapters: `DejaViewCore` is pure logic
+(Foundation only), `DejaViewSystem` holds the CoreGraphics/Quartz adapters,
+`dejaview` is the CLI, and `DejaViewTestSupport` provides fakes so the core can be
+exercised end-to-end without hardware.
 
 ## Building on Command Line Tools only (no Xcode)
 
