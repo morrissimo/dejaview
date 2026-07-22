@@ -22,7 +22,19 @@ public struct QuartzDisplayApplier: DisplayApplying {
             do {
                 try Self.stage(op, config: config, idByUUID: idByUUID)
             } catch {
-                log("skipping op \(op): \(error)")
+                if case .setMode = op {
+                    // A specific mode being unavailable must not abort the whole
+                    // arrangement — the layout and mirror/extend roles matter more than
+                    // an exact mode (this is the tool's whole point). Skip it loudly and
+                    // apply the rest.
+                    log("WARNING: display mode unavailable, skipping \(op): \(error) — applying the rest of the arrangement")
+                } else {
+                    // An arrangement op (origin / mirror / main) failing would leave a
+                    // half-applied layout. Cancel the whole transaction and surface the
+                    // error rather than committing partial state.
+                    CGCancelDisplayConfiguration(config)
+                    throw error
+                }
             }
         }
 
