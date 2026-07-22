@@ -9,7 +9,7 @@ DéjàView remembers and auto-restores your macOS display arrangements.
 
 When you reconnect a dock or external displays to your Mac, macOS often restores the *wrong* arrangement — most painfully when you have two identical monitors, where macOS can silently swap which panel mirrors and which extends on each reconnect. DéjàView captures your display layouts as named profiles (including mirror relationships) and, via a lightweight background daemon, automatically re-applies the matching one the moment that exact set of displays reconnects.
 
-Each display is identified by a stable UUID anchored to its EDID serial, so DéjàView can tell two otherwise-identical monitors apart and pin each to its correct role.
+Each display is identified by a stable per-display UUID from CoreGraphics (`CGDisplayCreateUUIDFromDisplayID`), which for most monitors stays constant across reconnects — so DéjàView can tell two otherwise-identical monitors apart and pin each to its correct role. (See [Known limitations](#known-limitations) for the identical-panel edge case.)
 
 ## Requirements
 
@@ -111,8 +111,9 @@ dejaview uninstall
 ## How Matching Works
 
 Profiles match by **exact display-set identity**. Each display has a stable UUID
-(anchored to its EDID serial). A profile applies only when your Mac is connected
-to exactly the same set of displays (by UUID) that were connected when you saved it.
+(from CoreGraphics — see [Known limitations](#known-limitations)). A profile applies
+only when your Mac is connected to exactly the same set of displays (by UUID) that
+were connected when you saved it.
 
 This means:
 - If you save a profile with displays A, B, and C connected, it only applies when
@@ -129,6 +130,19 @@ The daemon is event-driven: it sleeps until macOS reports a display change, wait
 briefly for the change to settle, then applies the matching profile once. Because
 `apply` is idempotent (it does nothing when the layout already matches), it never
 loops on the reconfiguration its own changes trigger.
+
+## Known limitations
+
+**Identical panels with a blank or duplicate EDID serial.** Display identity comes
+from CoreGraphics' `CGDisplayCreateUUIDFromDisplayID`. For most monitors this UUID
+incorporates the panel's EDID (vendor / product / serial) and stays stable across
+reconnects — which is what lets DéjàView tell two identical monitors apart. But
+CoreGraphics' derivation is opaque and not guaranteed: identical panels that ship
+with a **blank or duplicate EDID serial** may not receive stable, distinct UUIDs, in
+which case DéjàView cannot reliably distinguish them and could apply the wrong role
+after a port swap. Reading the EDID directly via IOKit to build a content-based
+identity (with a deterministic tiebreak for genuine duplicates) is planned — see the
+issue tracker.
 
 ## Profile Storage
 
