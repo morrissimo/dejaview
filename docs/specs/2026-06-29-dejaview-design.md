@@ -4,6 +4,8 @@
 **Status:** Approved (pre-implementation)
 **Tagline:** your displays, right where you left them
 
+> **Historical document.** This is the original design spec, kept for provenance. Some specifics are now out of date — notably the license: DéjàView shipped under **Apache-2.0**, not the MIT referenced below (see [`LICENSE`](../../LICENSE)).
+
 ## Problem
 
 On macOS, multi-display arrangements are not reliably restored when a dock /
