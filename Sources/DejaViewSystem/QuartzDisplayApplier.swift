@@ -86,10 +86,16 @@ public struct QuartzDisplayApplier: DisplayApplying {
     private static func bestMode(for id: CGDirectDisplayID, matching mode: DisplayMode) -> CGDisplayMode? {
         let options = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue as Any] as CFDictionary
         guard let modes = CGDisplayCopyAllDisplayModes(id, options) as? [CGDisplayMode] else { return nil }
-        return modes.first {
-            $0.width == mode.width && $0.height == mode.height &&
-            abs($0.refreshRate - mode.refreshHz) < 0.5
+        // Derive scale the same way the reader does (pixelWidth / width) so HiDPI and
+        // non-HiDPI modes at the same point size are told apart. Matching lives in the
+        // pure, unit-tested ModeMatcher.
+        let candidates = modes.map {
+            DisplayMode(width: $0.width, height: $0.height,
+                        refreshHz: $0.refreshRate,
+                        scale: Double($0.pixelWidth) / Double($0.width))
         }
+        guard let idx = ModeMatcher.bestMatch(for: mode, in: candidates) else { return nil }
+        return modes[idx]
     }
 
     public enum ApplyError: Error {
