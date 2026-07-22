@@ -174,6 +174,14 @@ CPLUS_INCLUDE_PATH=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/inclu
 
 Machines with full Xcode installed don't need any of this.
 
+## Support
+
+DéjàView is free and open source. If it saved you a monitor-rearranging headache,
+you can leave a tip:
+
+- ☕ **[Ko-fi](https://ko-fi.com/morrissimo)**
+- 💜 **[GitHub Sponsors](https://github.com/sponsors/morrissimo)**
+
 ---
 
 **License:** Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
