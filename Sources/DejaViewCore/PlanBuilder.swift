@@ -41,7 +41,11 @@ public enum PlanBuilder {
                 if existing?.mode != desired.mode {
                     modeOps.append(.setMode(desired.uuid, desired.mode))
                 }
-                if existing?.origin != desired.origin {
+                // The main display's origin is set by setMain (which places it at 0,0),
+                // so don't also emit a setOrigin for it: that's redundant when the profile
+                // is consistent, and conflicts inside the transaction if a profile
+                // inconsistently flags a display as main with a non-zero origin.
+                if !desired.isMain && existing?.origin != desired.origin {
                     originOps.append(.setOrigin(desired.uuid, desired.origin))
                 }
             }

@@ -54,18 +54,44 @@ private func state(_ id: String, w: Int = 100, h: Int = 100, hz: Double = 60, sc
     #expect(plan.ops == [.setMain(DisplayUUID("B"))])
 }
 
-// (d) Renamed + preserved: the new full ordering is unsetMirror→mode→origin→setMirror→main.
-// This test exercises the non-mirror portion (mode, origin, main) and confirms their
-// relative order is unchanged: mode before origin before main.
+// (d) The full ordering is unsetMirror→mode→origin→setMirror→main. Exercises the
+// non-mirror portion with A (non-main: mode + origin change) and B (becomes main),
+// confirming relative order: mode before origin before main. The main display itself
+// gets no setOrigin — see mainDisplayGetsNoRedundantSetOrigin.
 @Test func opsAreOrderedUnmirrorThenModeThenOriginThenMirrorThenMain() {
-    let from = Arrangement(displays: [state("A", w: 1920, h: 1080, x: 0, main: false)])
-    let to = Arrangement(displays: [state("A", w: 2560, h: 1440, x: 300, main: true)])
+    let from = Arrangement(displays: [
+        state("A", w: 1920, h: 1080, x: 0, main: true),
+        state("B", x: 100, main: false),
+    ])
+    let to = Arrangement(displays: [
+        state("A", w: 2560, h: 1440, x: 300, main: false),
+        state("B", x: 100, main: true),
+    ])
     let plan = PlanBuilder.plan(from: from, to: to)
     #expect(plan.ops == [
         .setMode(DisplayUUID("A"), DisplayMode(width: 2560, height: 1440, refreshHz: 60, scale: 1)),
         .setOrigin(DisplayUUID("A"), Point(x: 300, y: 0)),
-        .setMain(DisplayUUID("A")),
+        .setMain(DisplayUUID("B")),
     ])
+}
+
+// The main display's origin is set by setMain (which places it at 0,0), so PlanBuilder
+// must not also emit a setOrigin for it.
+@Test func mainDisplayGetsNoRedundantSetOrigin() {
+    let from = Arrangement(displays: [state("A", x: 500, main: false)])
+    let to = Arrangement(displays: [state("A", x: 0, main: true)])
+    let plan = PlanBuilder.plan(from: from, to: to)
+    #expect(plan.ops == [.setMain(DisplayUUID("A"))])
+}
+
+// Even an internally-inconsistent profile (main flagged but non-zero origin) must not
+// produce a setOrigin that would conflict with setMain inside the transaction.
+@Test func mainWithInconsistentNonZeroOriginStillSkipsSetOrigin() {
+    let from = Arrangement(displays: [state("A", x: 0, main: false)])
+    let to = Arrangement(displays: [state("A", x: 100, main: true)])
+    let plan = PlanBuilder.plan(from: from, to: to)
+    #expect(!plan.ops.contains(.setOrigin(DisplayUUID("A"), Point(x: 100, y: 0))))
+    #expect(plan.ops.contains(.setMain(DisplayUUID("A"))))
 }
 
 @Test func displaysOnlyInTargetAreConfiguredFully() {
