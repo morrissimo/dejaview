@@ -19,7 +19,12 @@ struct Install: ParsableCommand {
         try FileManager.default.createDirectory(
             at: Env.launchAgentURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(xml.utf8).write(to: Env.launchAgentURL, options: .atomic)
-        try runLaunchctl(["load", "-w", Env.launchAgentURL.path])
+        let status = try runLaunchctl(["load", "-w", Env.launchAgentURL.path])
+        guard status == 0 else {
+            throw InstallError(description:
+                "launchctl load failed with exit code \(status). The LaunchAgent was "
+                + "written to \(Env.launchAgentURL.path) but the daemon was not loaded.")
+        }
         print("Installed and loaded \(Env.launchAgentURL.path)")
     }
 }
@@ -33,6 +38,10 @@ struct Uninstall: ParsableCommand {
         try? FileManager.default.removeItem(at: Env.launchAgentURL)
         print("Uninstalled \(Env.launchAgentURL.path)")
     }
+}
+
+struct InstallError: Error, CustomStringConvertible {
+    let description: String
 }
 
 @discardableResult
