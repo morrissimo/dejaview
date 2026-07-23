@@ -16,6 +16,9 @@ struct Status: ParsableCommand {
             let mirror = d.mirrorOf.map { " mirrors \($0)" } ?? ""
             print("  \(d.uuid) [\(kind)] \(d.mode.width)x\(d.mode.height)@\(Int(d.mode.refreshHz)) at (\(d.origin.x),\(d.origin.y))\(d.isMain ? " main" : "")\(mirror)")
         }
+        if !current.duplicateUUIDs.isEmpty {
+            print("WARNING: multiple displays share the same identity (\(current.duplicateUUIDs.map(\.rawValue).joined(separator: ", "))) — DéjàView cannot reliably tell them apart. See docs/display-identity.md")
+        }
         switch DecisionEngine.decide(current: current, profiles: try Env.store().load()) {
         case .noMatch: print("Decision: no matching profile.")
         case .alreadyCorrect(let n): print("Decision: layout already matches '\(n)'.")

@@ -13,4 +13,14 @@ public struct CurrentState: Sendable, Equatable {
 
     public var fingerprint: Fingerprint { Fingerprint(displays: displays) }
     public var arrangement: Arrangement { Arrangement(from: displays) }
+
+    /// UUIDs that resolved to more than one connected display, sorted. Non-empty only
+    /// in the degenerate case where two panels are indistinguishable by identity (e.g.
+    /// byte-identical EDIDs) — which DéjàView cannot handle reliably. See
+    /// docs/display-identity.md.
+    public var duplicateUUIDs: [DisplayUUID] {
+        var counts: [DisplayUUID: Int] = [:]
+        for d in displays { counts[d.uuid, default: 0] += 1 }
+        return counts.filter { $0.value > 1 }.keys.sorted { $0.rawValue < $1.rawValue }
+    }
 }

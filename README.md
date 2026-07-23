@@ -133,16 +133,18 @@ loops on the reconfiguration its own changes trigger.
 
 ## Known limitations
 
-**Identical panels with a blank or duplicate EDID serial.** Display identity comes
-from CoreGraphics' `CGDisplayCreateUUIDFromDisplayID`. For most monitors this UUID
-incorporates the panel's EDID (vendor / product / serial) and stays stable across
-reconnects — which is what lets DéjàView tell two identical monitors apart. But
-CoreGraphics' derivation is opaque and not guaranteed: identical panels that ship
-with a **blank or duplicate EDID serial** may not receive stable, distinct UUIDs, in
-which case DéjàView cannot reliably distinguish them and could apply the wrong role
-after a port swap. Reading the EDID directly via IOKit to build a content-based
-identity (with a deterministic tiebreak for genuine duplicates) is planned — see the
-issue tracker.
+**Two panels with byte-identical EDIDs.** Display identity comes from CoreGraphics'
+`CGDisplayCreateUUIDFromDisplayID`, which derives a stable UUID from the panel's EDID
+— including the *text-descriptor* serial. So even two monitors of the same make and
+model whose *numeric* serials are blank are normally told apart (that's the whole
+point of DéjàView, and it's verified on two identical ViewSonic panels). The one case
+nothing can resolve is two panels whose EDIDs are **byte-for-byte identical** (same
+text serial too): there is no data to distinguish them, so no tool on any OS can pin
+an arrangement to one versus the other across a port swap. DéjàView detects this and
+logs a warning rather than silently mis-handling a panel.
+
+For the full mechanics and the real-hardware evidence behind this, see
+**[docs/display-identity.md](docs/display-identity.md)**.
 
 ## Profile Storage
 

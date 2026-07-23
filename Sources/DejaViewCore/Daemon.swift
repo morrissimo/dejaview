@@ -39,6 +39,10 @@ public final class Daemon: @unchecked Sendable {
         }
         do {
             let current = try reader.currentState()
+            let dups = current.duplicateUUIDs
+            if !dups.isEmpty {
+                log("WARNING: multiple displays share the same identity (\(dups.map(\.rawValue).joined(separator: ", "))) — DéjàView cannot reliably tell them apart. See docs/display-identity.md")
+            }
             let profiles = try store.load()
             switch DecisionEngine.decide(current: current, profiles: profiles) {
             case .noMatch:

@@ -47,6 +47,18 @@ private func display(_ id: String, x: Int) -> Display {
     #expect(applier.applied.isEmpty)
 }
 
+@Test func settledWithDuplicateDisplayIdentitiesLogsWarning() {
+    // Two panels resolve to the same UUID (byte-identical EDIDs, the degenerate case).
+    let dup = CurrentState(displays: [display("A", x: 0), display("DUP", x: 0), display("DUP", x: 100)])
+    var logs: [String] = []
+    let daemon = Daemon(reader: FakeReader([dup]), applier: RecordingApplier(),
+                        store: FakeStore([]), log: { logs.append($0) })
+
+    daemon.handleSettled()
+
+    #expect(logs.contains { $0.contains("share the same identity") && $0.contains("DUP") })
+}
+
 @Test func reentrantSettleDuringApplyIsSuppressedToPreventLoop() {
     // Simulate the apply itself triggering another settle synchronously.
     let current = CurrentState(displays: [display("A", x: 0), display("B", x: 0)])
