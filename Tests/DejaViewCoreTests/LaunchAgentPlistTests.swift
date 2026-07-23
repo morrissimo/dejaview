@@ -18,6 +18,19 @@ import Foundation
     #expect(xml.contains("/Users/x/Library/Logs/dejaview"))
 }
 
+@Test func plistKeepsStderrButNotAlwaysEmptyStdout() {
+    // The daemon logs to dejaview.log, never stdout, so we don't create an
+    // always-empty out.log. stderr is kept as a crash / failed-to-start net.
+    let xml = LaunchAgentPlist.make(
+        label: "com.emthree.dejaview",
+        binaryPath: "/usr/local/bin/dejaview",
+        logDirectory: "/Users/x/Library/Logs/dejaview")
+    #expect(xml.contains("<key>StandardErrorPath</key>"))
+    #expect(xml.contains("dejaview.err.log"))
+    #expect(!xml.contains("<key>StandardOutPath</key>"))
+    #expect(!xml.contains("dejaview.out.log"))
+}
+
 @Test func plistIsParseablePropertyList() throws {
     let xml = LaunchAgentPlist.make(
         label: "com.emthree.dejaview",

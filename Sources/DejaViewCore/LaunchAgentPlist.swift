@@ -23,8 +23,9 @@ public enum LaunchAgentPlist {
             <true/>
             <key>KeepAlive</key>
             <true/>
-            <key>StandardOutPath</key>
-            <string>\(logDirectory)/dejaview.out.log</string>
+            <!-- No StandardOutPath: the daemon logs to dejaview.log, never stdout, so
+                 redirecting stdout only ever produced an always-empty out.log. stderr
+                 is kept as a net for a crash or a failed-to-start error. -->
             <key>StandardErrorPath</key>
             <string>\(logDirectory)/dejaview.err.log</string>
         </dict>

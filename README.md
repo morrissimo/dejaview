@@ -154,9 +154,13 @@ or hand-edit them, but the CLI is the normal interface.
 ## Logs
 
 The daemon writes to `~/Library/Logs/dejaview/`:
-- `dejaview.log` — what the daemon decided and did (applied a profile, already
-  matched, no match).
-- `dejaview.out.log` / `dejaview.err.log` — the LaunchAgent's stdout/stderr.
+- `dejaview.log` — **the log to read.** What the daemon decided and did (applied a
+  profile, already matched, no match, warnings).
+- `dejaview.err.log` — launchd's capture of the daemon's stderr. **Normally empty** —
+  it only gets content if the daemon crashes or fails to start, so empty is healthy.
+
+(Installs from before v1.0.2 also have an always-empty `dejaview.out.log` from a
+launchd stdout redirect that has since been removed; it's safe to delete.)
 
 ## Development
 
