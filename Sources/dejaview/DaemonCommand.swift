@@ -14,12 +14,21 @@ struct Daemon: ParsableCommand {
     func run() throws {
         let logURL = Env.logDirectory.appendingPathComponent("dejaview.log")
         try? FileManager.default.createDirectory(at: Env.logDirectory, withIntermediateDirectories: true)
+        // All writes go through one serial queue so concurrent callers — the main
+        // thread's startup message and the clock queue's settle messages — can't
+        // interleave or clobber each other on the shared log file. The timestamp is
+        // formatted on the calling thread (each call has its own formatter, so that is
+        // already safe); only the append is serialized.
+        let logQueue = DispatchQueue(label: "com.emthree.dejaview.log")
         let log: (String) -> Void = { msg in
             let line = "[\(ISO8601DateFormatter().string(from: Date()))] \(msg)\n"
-            if let h = try? FileHandle(forWritingTo: logURL) {
-                h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close()
-            } else {
-                try? Data(line.utf8).write(to: logURL)
+            let data = Data(line.utf8)
+            logQueue.async {
+                if let h = try? FileHandle(forWritingTo: logURL) {
+                    h.seekToEndOfFile(); h.write(data); try? h.close()
+                } else {
+                    try? data.write(to: logURL)
+                }
             }
         }
         // Establish an NSApplication (WindowServer) connection BEFORE registering the
