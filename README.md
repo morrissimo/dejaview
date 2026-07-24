@@ -9,7 +9,7 @@ DéjàView remembers and auto-restores your macOS display arrangements.
 
 When you reconnect a dock or external displays to your Mac, macOS often restores the *wrong* arrangement — most painfully when you have two identical monitors, where macOS can silently swap which panel mirrors and which extends on each reconnect. DéjàView captures your display layouts as named profiles (including mirror relationships) and, via a lightweight background daemon, automatically re-applies the matching one the moment that exact set of displays reconnects.
 
-Each display is identified by a stable per-display UUID from CoreGraphics (`CGDisplayCreateUUIDFromDisplayID`), which for most monitors stays constant across reconnects — so DéjàView can tell two otherwise-identical monitors apart and pin each to its correct role. (See [Known limitations](#known-limitations) for the identical-panel edge case.)
+DéjàView matches each display by its CoreGraphics UUID (`CGDisplayCreateUUIDFromDisplayID`) — the same per-display identity `displayplacer` calls a *persistent* screen id. It doesn't invent an identity of its own; it relies on that UUID staying pinned to each physical panel, which holds as long as the panels are distinguishable (e.g. two same-model monitors with different EDID serials — most are). Given that, it restores the correct **arrangement** — positions, main display, and mirror/extend roles — even when macOS assigns them to the wrong panels on reconnect. What it *can't* fix is the identity itself scrambling between two genuinely indistinguishable panels; see [Known limitations](#known-limitations).
 
 ## Requirements
 
@@ -133,17 +133,22 @@ loops on the reconfiguration its own changes trigger.
 
 ## Known limitations
 
-**Two panels with byte-identical EDIDs.** Display identity comes from CoreGraphics'
-`CGDisplayCreateUUIDFromDisplayID`, which derives a stable UUID from the panel's EDID
-— including the *text-descriptor* serial. So even two monitors of the same make and
-model whose *numeric* serials are blank are normally told apart (that's the whole
-point of DéjàView, and it's verified on two identical ViewSonic panels). The one case
-nothing can resolve is two panels whose EDIDs are **byte-for-byte identical** (same
-text serial too): there is no data to distinguish them, so no tool on any OS can pin
-an arrangement to one versus the other across a port swap. DéjàView detects this and
-logs a warning rather than silently mis-handling a panel.
+**DéjàView restores *arrangements*, not *identities*.** It matches displays by
+CoreGraphics' `CGDisplayCreateUUIDFromDisplayID` (the same per-display UUID
+`displayplacer` calls a *persistent* screen id) and, given a stable identity, puts the
+positions and mirror/extend roles back where you saved them. It does **not** solve the
+separate, well-known problem of that UUID *itself* jumping between two panels — which
+happens only when the panels are genuinely indistinguishable, i.e. their **EDIDs are
+byte-for-byte identical** (same model *and* same/blank text serial). There is then no
+data to tell them apart, so no tool on any OS can pin an arrangement to one versus the
+other across a port swap.
 
-For the full mechanics and the real-hardware evidence behind this, see
+In practice two same-model monitors usually *do* differ: CoreGraphics reads the EDID
+text-descriptor serial even when the numeric serial is blank (verified on two identical
+ViewSonic panels), so their UUIDs stay distinct and DéjàView works. When it does hit a
+genuine collision, it logs a warning rather than mis-handling a panel.
+
+For the full mechanics and real-hardware evidence, see
 **[docs/display-identity.md](docs/display-identity.md)**.
 
 ## Profile Storage
