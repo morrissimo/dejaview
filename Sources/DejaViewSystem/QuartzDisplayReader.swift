@@ -19,13 +19,29 @@ public struct QuartzDisplayReader: DisplayReading {
             throw ReaderError.enumerationFailed
         }
         let mainID = CGMainDisplayID()
-        let displays: [Display] = try ids.map { id in
-            try Self.display(for: id, mainID: mainID)
+
+        // Model and raw serial per display; serials are de-duplicated across the whole list.
+        let raw = ids.map { id in
+            (model: DisplayModelID(vendor: Int(CGDisplayVendorNumber(id)),
+                                   product: Int(CGDisplayModelNumber(id))),
+             read: PanelIdentityReader.rawSerial(for: id))
         }
-        return CurrentState(displays: displays)
+        let serials = PanelIdentity.effectiveSerials(raw.map { (model: $0.model, serial: $0.read.serial) })
+
+        let displays: [Display] = try ids.indices.map { i in
+            try Self.display(for: ids[i], mainID: mainID, model: raw[i].model, serial: serials[i])
+        }
+        let unavailable = !PanelIdentityReader.symbolAvailable
+            || (!raw.isEmpty && !raw.contains { $0.read.hadLocation })
+        return CurrentState(displays: displays, panelIdentityUnavailable: unavailable)
     }
 
-    private static func display(for id: CGDirectDisplayID, mainID: CGDirectDisplayID) throws -> Display {
+    private static func display(
+        for id: CGDirectDisplayID,
+        mainID: CGDirectDisplayID,
+        model: DisplayModelID,
+        serial: String?
+    ) throws -> Display {
         guard let cfUUID = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue() else {
             throw ReaderError.noUUID(id)
         }
@@ -48,7 +64,9 @@ public struct QuartzDisplayReader: DisplayReading {
             mode: mode,
             origin: Point(x: Int(bounds.origin.x), y: Int(bounds.origin.y)),
             mirrorOf: mirrorOf,
-            isMain: id == mainID
+            isMain: id == mainID,
+            model: model,
+            serial: serial
         )
     }
 
