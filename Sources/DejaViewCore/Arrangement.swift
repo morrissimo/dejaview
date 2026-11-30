@@ -11,18 +11,22 @@ public struct DisplayState: Hashable, Codable, Sendable {
     public let origin: Point
     public let mirrorOf: DisplayUUID?
     public let isMain: Bool
+    /// The physical panel this state was saved for; nil for legacy or serial-less displays.
+    public let panel: PanelID?
 
-    public init(uuid: DisplayUUID, mode: DisplayMode, origin: Point, mirrorOf: DisplayUUID?, isMain: Bool) {
+    public init(uuid: DisplayUUID, mode: DisplayMode, origin: Point, mirrorOf: DisplayUUID?, isMain: Bool,
+                panel: PanelID? = nil) {
         self.uuid = uuid
         self.mode = mode
         self.origin = origin
         self.mirrorOf = mirrorOf
         self.isMain = isMain
+        self.panel = panel
     }
 
     init(_ display: Display) {
         self.init(uuid: display.uuid, mode: display.mode, origin: display.origin,
-                  mirrorOf: display.mirrorOf, isMain: display.isMain)
+                  mirrorOf: display.mirrorOf, isMain: display.isMain, panel: display.panel)
     }
 }
 
