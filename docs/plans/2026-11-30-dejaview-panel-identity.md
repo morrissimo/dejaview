@@ -289,8 +289,8 @@ Run on **both** Macs with both ViewSonics. Record results in the investigation d
 - [x] Undocked, lid open: `dejaview status` must not print the panel-identity-unavailable warning. If it does, restrict the flag to `!symbolAvailable`. — Tested lid-closed instead (the lid never opens in this setup); the warning fired on every undock, so the flag is now `!symbolAvailable` only. Results: `docs/display-identity-investigation.md`, "Hardware verification".
 
 **Intel (MacBookPro16,1) — no regression:**
-- [ ] Gated tests green; `status` shows `YCB261701158` / `YCB261701165`, including while one external hardware-mirrors the built-in.
-- [ ] Old `desk` profile is refused (`needs re-saving`, expected per item 9). Re-save; role-swap replug still restores (mirror-fix plan, M4 step 5).
+- [x] Gated tests green; `status` shows `YCB261701158` / `YCB261701165`, including while one external hardware-mirrors the built-in.
+- [x] Old `desk` profile is refused (`needs re-saving`, expected per item 9). Re-save; role-swap replug still restores (mirror-fix plan, M4 step 5). — Results: `docs/display-identity-investigation.md`, "Hardware verification: Intel".
 - [ ] Do P2 Step 6 (real EDID fixtures).
 
 **Both:**
