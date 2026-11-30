@@ -10,9 +10,32 @@ The proposed fix keys each display on the EDID text serial of the panel. DéjàV
 
 ## Resolution
 
-Addressed in PR #2 (panel-serial binding). Hardware verification on both Macs is pending; results will be recorded here. DéjàView now binds displays by panel serial and refuses ambiguous pre-serial profiles until they are re-saved. See [display-identity.md](display-identity.md). This document is the evidence behind that change. Its "Proposed fix" and "Workaround before the fix" sections describe the state before the fix.
+Addressed in PR #2 (panel-serial binding). Apple Silicon hardware verification passed on 2026-11-30; see "Hardware verification" below. Intel role-swap verification is pending. DéjàView now binds displays by panel serial and refuses ambiguous pre-serial profiles until they are re-saved. See [display-identity.md](display-identity.md). This document is the evidence behind that change. Its "Proposed fix" and "Workaround before the fix" sections describe the state before the fix.
 
 A fifth read at 15:21 UTC on 2026-11-30 was still in the swapped state: `76CE38AC…` on `dispext1` with `YCB261701165`, and `9A33F85F…` on `dispext0` with `YCB261701158`. That makes the CG UUID stay with the display engine in 5 of 5 reads. The tables below record the first four.
+
+### Hardware verification: Apple Silicon (2026-11-30, PR #2 at `f9c0a72`)
+
+Same Mac and panels as in "Environment". The lid stayed closed throughout. The layout counts as correct when the display at (0,0) reports `YCB261701158`.
+
+| Check | Result |
+|---|---|
+| Build and full test suite | Pass, 118 tests. |
+| Hardware-gated tests (`DEJAVIEW_HW_TEST=1`) | Pass, 6 of 6. The mirrored-display test passed vacuously, because no display was mirrored. |
+| `status` before migration | Two different serials. The old `home-desk` profile was refused as "needs re-saving". |
+| Migration | While refused, a simulated drag (`CGConfigureDisplayOrigin`) was not reverted. After `dejaview save home-desk`, `profiles.json` held two `panel` entries, and the same drag was reverted in about 2 s. |
+| Core proof: engine swap | Swapping the two HDMI cables at the dock forced the panels onto the other engines, twice. Both times the daemon logged `applying profile 'home-desk' (2 ops)`, then `layout already matches`, and the physical layout was correct. No wrong layout was ever reported as matching. |
+| No apply loop | Every `applying` line (4 in total) was followed directly by `layout already matches`. |
+| Vendor and model numbers | 23139 / 15914 for both panels, the same as on the Intel Mac. `CGDisplaySerialNumber` is 16843009 (`0x01010101`) for both. |
+| Lid-closed undock | Failed at first: `status` printed the "panel serials are unavailable" warning on every undock, because the only display (a placeholder, `C8CC768E…`) has no `IODisplayLocation`. Fixed on the branch afterwards: the warning now fires only when the private symbol itself is missing. |
+
+Observations from this run:
+
+- **The cable swap reproduces the bug reliably.** Each CG UUID stayed with its display engine in 7 of 7 reads that day, and swapping the cables moved the panels between engines. Five natural dock cycles produced no engine swap. What flips the panels without a cable swap is still unknown.
+- **The panels' power buttons don't disconnect them.** Behind this dock, a soft power-off fires no reconfiguration event, so it cannot trigger the bug.
+- **There is a placeholder display.** When the Mac is lid-closed and undocked, macOS reports one external display, `C8CC768E-04A6-44CB-9AA8-84796547193D`, with no serial. No virtual-display app was running. This is probably a clamshell placeholder; not verified.
+- **One read was mid-connect.** At 17:12:54 the daemon logged `no profile matches` while a `status` read just after showed both panels. The daemon's read probably caught the second panel mid-connect, and the next settle applied 2 s later. The layout was never wrong. Not verified.
+- **Test tooling: re-read in a fresh process.** A process that changes the display configuration and then reads `CGDisplayBounds` without running its run loop gets stale values. A fresh process reads correctly.
 
 ## Environment
 
