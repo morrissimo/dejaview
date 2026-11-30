@@ -140,6 +140,7 @@ private func p4Profile(_ name: String, _ displays: [Display], legacy: Bool) -> P
                         applier: RecordingApplier(), store: FakeStore([profile]),
                         log: { logs.append($0) })
     daemon.handleSettled()
+    #expect(logs.contains("layout already matches profile 'solo'"))
     #expect(!logs.contains { $0.contains("by CoreGraphics UUID although") })
 }
 
@@ -158,4 +159,19 @@ private func p4Profile(_ name: String, _ displays: [Display], legacy: Bool) -> P
     daemon.handleSettled()
     #expect(applier.applied.isEmpty)
     #expect(logs.contains { $0.contains("profile 'desk' was saved before panel serials") })
+}
+
+@Test func daemonExplainsPanelProfileWithUnreadableSerials() {
+    let saved = [p4Display("U1", serial: "158", x: 0, main: true),
+                 p4Display("U2", serial: "165", x: 1920)]
+    let live = [p4Display("U1", serial: nil, x: 0, main: true),
+                p4Display("U2", serial: nil, x: 1920)]
+    var logs: [String] = []
+    let daemon = Daemon(reader: FakeReader([CurrentState(displays: live)]),
+                        applier: RecordingApplier(),
+                        store: FakeStore([p4Profile("desk", saved, legacy: false)]),
+                        log: { logs.append($0) })
+    daemon.handleSettled()
+    #expect(logs.contains("no profile matches current displays"))
+    #expect(logs.contains("profile 'desk' expects panel serials that could not be read — not applying it"))
 }

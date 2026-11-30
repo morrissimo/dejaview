@@ -65,6 +65,16 @@ public enum ProfileMatcher {
             && bind(profile.arrangement, to: current) != nil
     }
 
+    /// The first profile with at least one panel entry whose saved UUID set equals the live UUID set.
+    /// For a `.noMatch` decision this means the displays look right but a panel serial was unreadable.
+    public static func unreadablePanelProfile(in profiles: [Profile], _ current: CurrentState) -> Profile? {
+        let live = Set(current.displays.map(\.uuid))
+        return profiles.first { profile in
+            Set(profile.arrangement.displays.map(\.uuid)) == live
+                && profile.arrangement.displays.contains { $0.panel != nil }
+        }
+    }
+
     /// Entries bound by CG UUID although the live display now has a panel serial.
     public static func uuidBoundCount(_ profile: Profile, _ current: CurrentState) -> Int {
         uuidBound(profile, current).count
