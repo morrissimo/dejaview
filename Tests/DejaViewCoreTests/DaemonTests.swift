@@ -173,5 +173,5 @@ private func p4Profile(_ name: String, _ displays: [Display], legacy: Bool) -> P
                         log: { logs.append($0) })
     daemon.handleSettled()
     #expect(logs.contains("no profile matches current displays"))
-    #expect(logs.contains("profile 'desk' expects panel serials that could not be read — not applying it"))
+    #expect(logs.contains("profile 'desk' has the connected displays' CoreGraphics UUIDs, but its panel serials do not match what was read (or none could be read) — not applying it"))
 }

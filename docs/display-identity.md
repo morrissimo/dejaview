@@ -24,7 +24,7 @@ decides how it binds on the next match:
 
 - An entry with a panel serial binds only to a live display with the same vendor,
   product and serial. There is no UUID fallback for these entries. If the serial
-  can't be read, the profile doesn't match and the daemon does nothing.
+  can't be read, the profile doesn't match and the daemon does nothing. When the CG UUIDs match but the serials don't, the log and `dejaview status` say: `profile 'X' has the connected displays' CoreGraphics UUIDs, but its panel serials do not match what was read (or none could be read) — not applying it`.
 - An entry without a panel serial (an older profile, or a display with no readable
   serial such as a built-in) binds to the live display with the same CG UUID.
 
@@ -158,13 +158,13 @@ What happens to an old profile depends on your displays:
 
 To migrate a refused profile:
 
-0. Restart the daemon so it runs the new binary: `dejaview uninstall`, then
+1. Restart the daemon so it runs the new binary: `dejaview uninstall`, then
    `dejaview install`. Check that `~/Library/Logs/dejaview/dejaview.log` shows a new
    `dejaview daemon started` line. A daemon from before the upgrade keeps matching by
    CG UUID and reverts a manual drag.
-1. Arrange the displays the way you want them. Drag them in System Settings if
+2. Arrange the displays the way you want them. Drag them in System Settings if
    needed. The new daemon doesn't revert your change while the profile is refused.
-2. Run `dejaview save <name>` with the same name as the old profile.
+3. Run `dejaview save <name>` with the same name as the old profile.
 
 If you save the layout under a new name instead, the new profile can match, and
 DéjàView skips the refused profile. If no other profile matches, you still see the

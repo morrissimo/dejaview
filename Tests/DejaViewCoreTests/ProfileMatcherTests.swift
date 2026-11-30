@@ -83,7 +83,7 @@ private func profile(_ name: String, _ states: [DisplayState]) -> Profile {
     #expect(ProfileMatcher.ambiguousCount(p, current) == 0)
 }
 
-@Test func unreadablePanelProfileFindsPanelProfileWithSameUUIDs() {
+@Test func panelMismatchProfileFindsPanelProfileWithSameUUIDs() {
     let p = profile("home-desk", [
         state("U1", serial: "158", x: 0, main: true),
         state("U2", serial: "165", x: 1920),
@@ -92,10 +92,10 @@ private func profile(_ name: String, _ states: [DisplayState]) -> Profile {
         d(uuid: "U1", serial: nil, x: 0, main: true),
         d(uuid: "U2", serial: nil, x: 1920),
     ])
-    #expect(ProfileMatcher.unreadablePanelProfile(in: [p], current)?.name == "home-desk")
+    #expect(ProfileMatcher.panelMismatchProfile(in: [p], current)?.name == "home-desk")
 }
 
-@Test func unreadablePanelProfileIgnoresLegacyAndDifferentUUIDs() {
+@Test func panelMismatchProfileIgnoresLegacyAndDifferentUUIDs() {
     let legacy = profile("legacy", [
         state("U1", serial: nil, x: 0, main: true),
         state("U2", serial: nil, x: 1920),
@@ -108,5 +108,5 @@ private func profile(_ name: String, _ states: [DisplayState]) -> Profile {
         d(uuid: "U1", serial: nil, x: 0, main: true),
         d(uuid: "U2", serial: nil, x: 1920),
     ])
-    #expect(ProfileMatcher.unreadablePanelProfile(in: [legacy, elsewhere], current) == nil)
+    #expect(ProfileMatcher.panelMismatchProfile(in: [legacy, elsewhere], current) == nil)
 }
