@@ -44,15 +44,15 @@ public final class Daemon: @unchecked Sendable {
             let current = try reader.currentState()
             let dups = current.duplicateUUIDs
             if !dups.isEmpty {
-                log("WARNING: multiple displays share the same identity (\(dups.map(\.rawValue).joined(separator: ", "))) — DéjàView cannot reliably tell them apart. See docs/display-identity.md")
+                log(Messages.duplicateIdentity(dups))
             }
             for model in current.indistinguishableModels {
                 let n = current.displays.filter { $0.model == model }.count
-                log("WARNING: \(n) displays of the same model (vendor \(model.vendor), product \(model.product)) cannot be told apart by serial — falling back to the CoreGraphics UUID, which may move between them. See docs/display-identity.md")
+                log(Messages.indistinguishableModel(model, count: n))
             }
             if current.panelIdentityUnavailable && !loggedPanelIdentityUnavailable {
                 loggedPanelIdentityUnavailable = true
-                log("WARNING: panel serials are unavailable on this system — identifying displays by CoreGraphics UUID only")
+                log(Messages.panelIdentityUnavailable)
             }
             let profiles = try store.load()
             switch DecisionEngine.decide(current: current, profiles: profiles) {
@@ -62,7 +62,7 @@ public final class Daemon: @unchecked Sendable {
                 hintLegacy(name, profiles: profiles, current: current)
                 log("layout already matches profile '\(name)'")
             case .needsResave(let name):
-                log("profile '\(name)' was saved before panel serials and cannot tell same-model displays apart — not applying it. Fix the layout, then run: dejaview save \(name) (same name) or dejaview rm \(name)")
+                log(Messages.needsResave(profile: name))
             case .apply(let name, let plan):
                 hintLegacy(name, profiles: profiles, current: current)
                 log("applying profile '\(name)' (\(plan.ops.count) ops)")
@@ -83,6 +83,6 @@ public final class Daemon: @unchecked Sendable {
         let n = ProfileMatcher.uuidBoundCount(profile, current)
         guard n > 0 else { return }
         hintedProfiles.insert(name)
-        log("profile '\(name)' identifies \(n) display(s) by CoreGraphics UUID although a panel serial is available — re-save it while the layout is physically correct (docs/display-identity.md#migrating-a-profile)")
+        log(Messages.legacyHint(profile: name, count: n))
     }
 }

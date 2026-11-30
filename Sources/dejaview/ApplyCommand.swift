@@ -14,21 +14,43 @@ struct Apply: ParsableCommand {
     func run() throws {
         let current = try Env.reader().currentState()
         let profiles = try Env.store().load()
-        let target: Profile
+        let planName: String
+        let plan: Plan
+        let chosen: Profile?
         if let name {
             guard let p = profiles.first(where: { $0.name == name }) else {
                 throw ValidationError("No profile named '\(name)'.")
             }
-            target = p
-        } else {
-            guard let p = profiles.first(where: { $0.fingerprint == current.fingerprint }) else {
-                throw ValidationError("No profile matches the current displays.")
+            guard let bound = ProfileMatcher.bind(p.arrangement, to: current) else {
+                throw ValidationError("Profile '\(name)' does not match the connected displays.")
             }
-            target = p
+            guard ProfileMatcher.ambiguousCount(p, current) == 0 else {
+                throw ValidationError(Messages.needsResave(profile: name))
+            }
+            planName = name
+            chosen = p
+            plan = PlanBuilder.plan(from: current.arrangement, to: bound)
+        } else {
+            switch DecisionEngine.decide(current: current, profiles: profiles) {
+            case .noMatch:
+                throw ValidationError("No profile matches the current displays.")
+            case .needsResave(let n):
+                throw ValidationError(Messages.needsResave(profile: n))
+            case .alreadyCorrect(let n):
+                planName = n
+                plan = Plan(ops: [])
+            case .apply(let n, let p):
+                planName = n
+                plan = p
+            }
+            chosen = profiles.first(where: { $0.name == planName })
         }
-        let plan = PlanBuilder.plan(from: current.arrangement, to: target.arrangement)
-        if plan.isEmpty { print("Already matches '\(target.name)'."); return }
+        if let chosen {
+            let n = ProfileMatcher.uuidBoundCount(chosen, current)
+            if n > 0 { print(Messages.legacyHint(profile: planName, count: n)) }
+        }
+        if plan.isEmpty { print("Already matches '\(planName)'."); return }
         try Env.applier().apply(plan)
-        print("Applied '\(target.name)' (\(plan.ops.count) changes).")
+        print("Applied '\(planName)' (\(plan.ops.count) changes).")
     }
 }
