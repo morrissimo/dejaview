@@ -241,3 +241,30 @@ func legacyProfileOnSameModelPanelsNeedsResave(swapped: Bool) {
     #expect(DecisionEngine.decide(current: extra, profiles: [homeDesk()]) == .noMatch)
     #expect(DecisionEngine.decide(current: missing, profiles: [homeDesk()]) == .noMatch)
 }
+
+@Test func swappedPanelsWithMirrorProducePlan() {
+    // Saved: …158 (U1) main, …165 (U2) mirrors it. Live: the panels swapped engines.
+    let savedProfile = Profile(
+        name: "mirrored",
+        fingerprint: Fingerprint(Set([DisplayUUID("U1"), DisplayUUID("U2")])),
+        arrangement: Arrangement(displays: [
+            DisplayState(uuid: DisplayUUID("U1"), mode: fhd, origin: Point(x: 0, y: 0),
+                         mirrorOf: nil, isMain: true,
+                         panel: PanelID(vendor: twin.vendor, product: twin.product, serial: s158)),
+            DisplayState(uuid: DisplayUUID("U2"), mode: fhd, origin: Point(x: 0, y: 0),
+                         mirrorOf: DisplayUUID("U1"), isMain: false,
+                         panel: PanelID(vendor: twin.vendor, product: twin.product, serial: s165)),
+        ]))
+    // Live: the roles are inverted — …158's display (U2) mirrors …165's display (U1), which is main.
+    let current = CurrentState(displays: [
+        d(uuid: "U1", serial: s165, x: 0, main: true),
+        Display(uuid: DisplayUUID("U2"), isBuiltin: false, mode: fhd, origin: Point(x: 0, y: 0),
+                mirrorOf: DisplayUUID("U1"), isMain: false, model: twin, serial: s158),
+    ])
+    // Result: …165's display (U1) mirrors …158's display (U2), and U2 is main.
+    #expect(DecisionEngine.decide(current: current, profiles: [savedProfile]) ==
+            .apply(profileName: "mirrored",
+                   Plan(ops: [.unsetMirror(DisplayUUID("U2")),
+                              .setMirror(DisplayUUID("U1"), of: DisplayUUID("U2")),
+                              .setMain(DisplayUUID("U2"))])))
+}
