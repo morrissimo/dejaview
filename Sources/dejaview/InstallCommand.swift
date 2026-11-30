@@ -10,10 +10,14 @@ struct Install: ParsableCommand {
         abstract: "Install and load the LaunchAgent so the daemon runs at login.")
 
     func run() throws {
-        let binary = CommandLine.arguments[0]
-        let resolved = (binary as NSString).isAbsolutePath
-            ? binary
-            : FileManager.default.currentDirectoryPath + "/" + binary
+        // argv[0] is a bare name when the binary was found through PATH (e.g. `dejaview
+        // install`), so resolving it against the current directory writes a path that
+        // doesn't exist. Bundle.main.executableURL is the absolute path the kernel
+        // actually launched (a symlink is kept as-is, so upgrades behind it still work).
+        guard let resolved = Bundle.main.executableURL?.path else {
+            throw InstallError(description:
+                "Could not determine the path of the running dejaview binary.")
+        }
         let xml = LaunchAgentPlist.make(label: Env.label, binaryPath: resolved,
                                         logDirectory: Env.logDirectory.path)
         try FileManager.default.createDirectory(
