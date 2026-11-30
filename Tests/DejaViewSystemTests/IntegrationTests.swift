@@ -40,3 +40,34 @@ private let hwTestCondition: ConditionTrait = .enabled(
                 "mirrored panel \(panel.uuid) points at master \(masterUUID) which must also appear in the display list")
     }
 }
+
+@Test(hwTestCondition) func readerSerialsAreStableAcrossReads() throws {
+    let a = try QuartzDisplayReader().currentState()
+    let b = try QuartzDisplayReader().currentState()
+    let mapA = Dictionary(a.displays.map { ($0.uuid, $0.serial) }, uniquingKeysWith: { x, _ in x })
+    let mapB = Dictionary(b.displays.map { ($0.uuid, $0.serial) }, uniquingKeysWith: { x, _ in x })
+    #expect(mapA == mapB)
+}
+
+/// Two attached displays of the same model must each get a distinct panel key.
+/// Returns early (passes) when no model is shared by two or more displays.
+@Test(hwTestCondition) func sameModelPanelsGetDistinctPanelKeys() throws {
+    let state = try QuartzDisplayReader().currentState()
+    var groups: [DisplayModelID: [Display]] = [:]
+    for d in state.displays {
+        if let model = d.model { groups[model, default: []].append(d) }
+    }
+    let shared = groups.values.filter { $0.count >= 2 }
+    guard !shared.isEmpty else { return }
+    for group in shared {
+        let panels = group.map(\.panel)
+        #expect(panels.allSatisfy { $0 != nil }, "every same-model display needs a panel key: \(group.map(\.uuid))")
+        #expect(Set(panels.compactMap { $0 }).count == group.count, "panel keys must be distinct: \(panels)")
+    }
+}
+
+@Test(hwTestCondition) func panelIdentityIsAvailableOnThisMac() throws {
+    let state = try QuartzDisplayReader().currentState()
+    #expect(state.panelIdentityUnavailable == false)
+    #expect(PanelIdentityReader.symbolAvailable)
+}
