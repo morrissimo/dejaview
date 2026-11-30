@@ -136,8 +136,9 @@ profile to migrate it.
 
 What happens to an old profile depends on your displays:
 
-- **The profile covers two or more displays of the same model, and a panel serial is
-  readable for them.** On Apple Silicon the saved UUID might now belong to either
+- **The profile has an entry saved without a serial that binds by UUID to a display
+  with a readable serial, and that display shares its model with another connected
+  display.** On Apple Silicon the saved UUID might now belong to either
   panel, so applying the profile could be silently wrong. DéjàView refuses it. It
   applies nothing until you re-save. The daemon logs this, and `dejaview status` and
   `dejaview apply` print it:

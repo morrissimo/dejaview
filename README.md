@@ -80,8 +80,11 @@ Example output:
 ```text
 Connected displays:
   4B95DB79-75CB-E863-8B06-FE33591EDA65 [built-in] 1792x1120@59 at (0,0) main
+    no serial
   D8629C5E-917D-841E-0401-C00E0ECD20D7 [external] 1920x1080@60 at (1792,136)
+    serial YCB261701165
   AFB0F297-2EC6-E701-FF65-BA5502CEF699 [external] 1920x1200@60 at (0,0) mirrors 4B95DB79-75CB-E863-8B06-FE33591EDA65
+    serial YCB261701158
 Decision: layout already matches 'desk'.
 ```
 
