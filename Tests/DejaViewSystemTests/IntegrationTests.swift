@@ -41,16 +41,23 @@ private let hwTestCondition: ConditionTrait = .enabled(
     }
 }
 
+/// Two reads must yield the same uuid → serial map.
+/// Passes vacuously (returns early) when no attached display has a readable serial,
+/// e.g. a built-in panel alone; attach an external serial-bearing panel to exercise it.
 @Test(hwTestCondition) func readerSerialsAreStableAcrossReads() throws {
     let a = try QuartzDisplayReader().currentState()
+    guard a.displays.contains(where: { $0.serial != nil }) else { return }
     let b = try QuartzDisplayReader().currentState()
     let mapA = Dictionary(a.displays.map { ($0.uuid, $0.serial) }, uniquingKeysWith: { x, _ in x })
     let mapB = Dictionary(b.displays.map { ($0.uuid, $0.serial) }, uniquingKeysWith: { x, _ in x })
-    #expect(mapA == mapB)
+    // Compare to a Bool first so a failure does not expand the maps (and serials) into the output.
+    let stable = mapA == mapB
+    #expect(stable, "uuid → serial map changed between reads")
 }
 
 /// Two attached displays of the same model must each get a distinct panel key.
-/// Returns early (passes) when no model is shared by two or more displays.
+/// Passes vacuously (returns early) when no two attached displays share a model;
+/// attach two same-model external serial-bearing panels to exercise it.
 @Test(hwTestCondition) func sameModelPanelsGetDistinctPanelKeys() throws {
     let state = try QuartzDisplayReader().currentState()
     var groups: [DisplayModelID: [Display]] = [:]
@@ -61,8 +68,12 @@ private let hwTestCondition: ConditionTrait = .enabled(
     guard !shared.isEmpty else { return }
     for group in shared {
         let panels = group.map(\.panel)
-        #expect(panels.allSatisfy { $0 != nil }, "every same-model display needs a panel key: \(group.map(\.uuid))")
-        #expect(Set(panels.compactMap { $0 }).count == group.count, "panel keys must be distinct: \(panels)")
+        // Reduce to Bools before #expect so a failure never expands panel keys (serials)
+        // into the output; messages name UUIDs only.
+        let allKeyed = panels.allSatisfy { $0 != nil }
+        let distinct = Set(panels.compactMap { $0 }).count == group.count
+        #expect(allKeyed, "every same-model display needs a panel key: \(group.map(\.uuid))")
+        #expect(distinct, "panel keys must be distinct for \(group.map(\.uuid))")
     }
 }
 
