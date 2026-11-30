@@ -49,6 +49,8 @@ public final class Daemon: @unchecked Sendable {
                 log("no profile matches current displays")
             case .alreadyCorrect(let name):
                 log("layout already matches profile '\(name)'")
+            case .needsResave(let name):
+                log("profile '\(name)' was saved before panel serials and cannot tell same-model displays apart — not applying it. Fix the layout, then run: dejaview save \(name) (same name) or dejaview rm \(name)")
             case .apply(let name, let plan):
                 log("applying profile '\(name)' (\(plan.ops.count) ops)")
                 isSuppressing = true

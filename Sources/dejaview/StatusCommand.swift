@@ -23,6 +23,7 @@ struct Status: ParsableCommand {
         case .noMatch: print("Decision: no matching profile.")
         case .alreadyCorrect(let n): print("Decision: layout already matches '\(n)'.")
         case .apply(let n, let plan): print("Decision: would apply '\(n)' (\(plan.ops.count) changes).")
+        case .needsResave(let n): print("Decision: profile '\(n)' needs re-saving.")
         }
     }
 }

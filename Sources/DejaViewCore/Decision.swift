@@ -8,4 +8,7 @@ public enum Decision: Equatable, Sendable {
     case noMatch
     case alreadyCorrect(profileName: String)
     case apply(profileName: String, Plan)
+    /// A matching profile was saved before panel serials and cannot tell same-model
+    /// displays apart, so it is not applied (design item 9).
+    case needsResave(profileName: String)
 }
