@@ -30,8 +30,8 @@ public enum Messages {
         "profile '\(name)' was saved before panel serials and cannot tell same-model displays apart — not applying it. Fix the layout, then run: dejaview save \(name) (same name) or dejaview rm \(name)"
     }
 
-    /// Explains a no-match when a panel profile's displays are present but a serial could not be read.
-    public static func unreadablePanelSerials(profile name: String) -> String {
-        "profile '\(name)' expects panel serials that could not be read — not applying it"
+    /// Explains a no-match when a panel profile's CG UUIDs are all present but its panel serials do not match.
+    public static func panelMismatchMessage(profile name: String) -> String {
+        "profile '\(name)' has the connected displays' CoreGraphics UUIDs, but its panel serials do not match what was read (or none could be read) — not applying it"
     }
 }

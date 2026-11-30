@@ -31,8 +31,8 @@ struct Status: ParsableCommand {
         switch DecisionEngine.decide(current: current, profiles: profiles) {
         case .noMatch:
             print("Decision: no matching profile.")
-            if let p = ProfileMatcher.unreadablePanelProfile(in: profiles, current) {
-                print(Messages.unreadablePanelSerials(profile: p.name))
+            if let p = ProfileMatcher.panelMismatchProfile(in: profiles, current) {
+                print(Messages.panelMismatchMessage(profile: p.name))
             }
         case .alreadyCorrect(let n):
             print("Decision: layout already matches '\(n)'.")

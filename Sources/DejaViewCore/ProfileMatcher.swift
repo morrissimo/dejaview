@@ -66,8 +66,8 @@ public enum ProfileMatcher {
     }
 
     /// The first profile with at least one panel entry whose saved UUID set equals the live UUID set.
-    /// For a `.noMatch` decision this means the displays look right but a panel serial was unreadable.
-    public static func unreadablePanelProfile(in profiles: [Profile], _ current: CurrentState) -> Profile? {
+    /// For a `.noMatch` decision the displays look right by UUID, but the panel serials either could not be read or belong to different panels.
+    public static func panelMismatchProfile(in profiles: [Profile], _ current: CurrentState) -> Profile? {
         let live = Set(current.displays.map(\.uuid))
         return profiles.first { profile in
             Set(profile.arrangement.displays.map(\.uuid)) == live
