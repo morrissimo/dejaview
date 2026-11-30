@@ -12,9 +12,11 @@ struct List: ParsableCommand {
         let profiles = try Env.store().load()
         guard !profiles.isEmpty else { print("No profiles saved."); return }
         let current = try? Env.reader().currentState()
-        let currentFP = current?.fingerprint
         for p in profiles {
-            let marker = (p.fingerprint == currentFP) ? " (matches now)" : ""
+            var marker = ""
+            if let current, ProfileMatcher.matches(p, current) {
+                marker = ProfileMatcher.ambiguousCount(p, current) > 0 ? " (needs re-save)" : " (matches now)"
+            }
             print("\(p.name)  [\(p.fingerprint.uuids.count) displays]\(marker)")
         }
     }

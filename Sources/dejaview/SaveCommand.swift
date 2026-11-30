@@ -16,5 +16,10 @@ struct Save: ParsableCommand {
         let updated = ProfileService.upsert(profile, into: try Env.store().load())
         try Env.store().save(updated)
         print("Saved profile '\(name)' for \(profile.fingerprint.uuids.count) display(s).")
+        for model in state.indistinguishableModels {
+            let n = state.displays.filter { $0.model == model }.count
+            print(Messages.indistinguishableModel(model, count: n))
+            print("Profile '\(name)' is UUID-bound for those displays.")
+        }
     }
 }
