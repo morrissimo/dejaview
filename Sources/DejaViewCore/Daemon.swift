@@ -58,6 +58,9 @@ public final class Daemon: @unchecked Sendable {
             switch DecisionEngine.decide(current: current, profiles: profiles) {
             case .noMatch:
                 log("no profile matches current displays")
+                if let p = ProfileMatcher.unreadablePanelProfile(in: profiles, current) {
+                    log(Messages.unreadablePanelSerials(profile: p.name))
+                }
             case .alreadyCorrect(let name):
                 hintLegacy(name, profiles: profiles, current: current)
                 log("layout already matches profile '\(name)'")

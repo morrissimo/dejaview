@@ -48,10 +48,12 @@ enum PanelIdentityReader {
         defer { if node != IO_OBJECT_NULL { IOObjectRelease(node) } }
 
         // Apple Silicon: the node carries the serial directly; there is no EDID.
+        // A junk value (empty, all zeros) falls through to the EDID fallback.
         if node != IO_OBJECT_NULL,
            let attributes = property(node, "DisplayAttributes") as? [String: Any],
            let product = attributes["ProductAttributes"] as? [String: Any],
-           let serial = product["AlphanumericSerialNumber"] as? String {
+           let serial = product["AlphanumericSerialNumber"] as? String,
+           PanelIdentity.normalize(serial) != nil {
             return (serial, true)
         }
 

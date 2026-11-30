@@ -29,4 +29,9 @@ public enum Messages {
     public static func needsResave(profile name: String) -> String {
         "profile '\(name)' was saved before panel serials and cannot tell same-model displays apart — not applying it. Fix the layout, then run: dejaview save \(name) (same name) or dejaview rm \(name)"
     }
+
+    /// Explains a no-match when a panel profile's displays are present but a serial could not be read.
+    public static func unreadablePanelSerials(profile name: String) -> String {
+        "profile '\(name)' expects panel serials that could not be read — not applying it"
+    }
 }
