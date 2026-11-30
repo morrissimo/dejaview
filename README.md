@@ -149,8 +149,11 @@ warning once per daemon start.
 
 **Profiles saved before panel serials need a re-save in one case.** If an old profile
 covers two same-model displays, DéjàView refuses to apply it until you re-save it.
-Other old profiles keep working with a hint to re-save. To migrate, arrange the
-displays correctly (the daemon won't revert your change), then run `dejaview save <name>`.
+Other old profiles keep working with a hint to re-save. After you install the new
+binary, restart the daemon (`dejaview uninstall`, then `dejaview install`). A daemon
+from before the upgrade keeps matching by CG UUID and reverts your manual change.
+To migrate, arrange the displays correctly (the new daemon won't revert your change),
+then run `dejaview save <name>`.
 See [Migrating a profile](docs/display-identity.md#migrating-a-profile).
 
 For the mechanics and hardware evidence, see
@@ -178,7 +181,7 @@ Run the test suite:
 ```bash
 swift test
 ```
-The suite is unit tests plus three hardware-gated integration tests that drive real
+The suite is unit tests plus six hardware-gated integration tests that read real
 displays; the gated tests are skipped unless you opt in on a real multi-display Mac:
 ```bash
 DEJAVIEW_HW_TEST=1 swift test

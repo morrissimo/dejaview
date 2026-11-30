@@ -286,6 +286,7 @@ Run on **both** Macs with both ViewSonics. Record results in the investigation d
 - [ ] With the old `home-desk` profile: `status` shows `needs re-saving`; the daemon logs the refusal and does not apply; a drag in System Settings is **not** reverted. Then migrate per the doc and inspect `profiles.json` (two `panel` entries).
 - [ ] Re-dock until the engines swap (compare `status` serial ↔ UUID with the previous run). Expect `applying profile 'home-desk'` then `layout already matches`, and the physical layout correct. **This is the core proof.** Repeat ≥10 re-docks; any wrong layout with matching logs means the IORegistry serial was stale at read time — stop and debug.
 - [ ] Laptop lid open: what does the built-in report (`serial …` or `no serial`)? Record it.
+- [ ] Undocked, lid open: `dejaview status` must not print the panel-identity-unavailable warning. If it does, restrict the flag to `!symbolAvailable`.
 
 **Intel (MacBookPro16,1) — no regression:**
 - [ ] Gated tests green; `status` shows `YCB261701158` / `YCB261701165`, including while one external hardware-mirrors the built-in.
