@@ -10,7 +10,7 @@ The proposed fix keys each display on the EDID text serial of the panel. DéjàV
 
 ## Resolution
 
-Addressed in PR #2 (panel-serial binding). Apple Silicon hardware verification passed on 2026-11-30; see "Hardware verification" below. Intel role-swap verification is pending. DéjàView now binds displays by panel serial and refuses ambiguous pre-serial profiles until they are re-saved. See [display-identity.md](display-identity.md). This document is the evidence behind that change. Its "Proposed fix" and "Workaround before the fix" sections describe the state before the fix.
+Addressed in PR #2 (panel-serial binding). Hardware verification passed on both Macs on 2026-11-30; see "Hardware verification" below. DéjàView now binds displays by panel serial and refuses ambiguous pre-serial profiles until they are re-saved. See [display-identity.md](display-identity.md). This document is the evidence behind that change. Its "Proposed fix" and "Workaround before the fix" sections describe the state before the fix.
 
 A fifth read at 15:21 UTC on 2026-11-30 was still in the swapped state: `76CE38AC…` on `dispext1` with `YCB261701165`, and `9A33F85F…` on `dispext0` with `YCB261701158`. That makes the CG UUID stay with the display engine in 5 of 5 reads. The tables below record the first four.
 
@@ -36,6 +36,24 @@ Observations from this run:
 - **There is a placeholder display.** When the Mac is lid-closed and undocked, macOS reports one external display, `C8CC768E-04A6-44CB-9AA8-84796547193D`, with no serial. No virtual-display app was running. This is probably a clamshell placeholder; not verified.
 - **One read was mid-connect.** At 17:12:54 the daemon logged `no profile matches` while a `status` read just after showed both panels. The daemon's read probably caught the second panel mid-connect, and the next settle applied 2 s later. The layout was never wrong. Not verified.
 - **Test tooling: re-read in a fresh process.** A process that changes the display configuration and then reads `CGDisplayBounds` without running its run loop gets stale values. A fresh process reads correctly.
+
+### Hardware verification: Intel (2026-11-30, PR #2 at `0a87f8d`)
+
+MacBookPro16,1, macOS 26.6.2, with the same two ViewSonic panels behind a dock. In the correct layout, `YCB261701158` hardware-mirrors the built-in and `YCB261701165` is extended to the right.
+
+| Check | Result |
+|---|---|
+| Hardware-gated tests (`DEJAVIEW_HW_TEST=1`) | Pass, 6 of 6. |
+| `status` | Both serials read, including from the external that hardware-mirrors the built-in (gate G0, 16:03 UTC). |
+| Old `desk` profile | Refused as expected (item 9). At 16:44:27 UTC the daemon logged the re-save message and applied nothing. Re-saved with `dejaview save desk`; `profiles.json` then held two `panel` entries. |
+| Role swap | With the daemon unloaded, the roles were swapped so that `YCB261701165` mirrored the built-in. `status` reported `would apply 'desk' (4 changes)`. After `dejaview install`, the daemon logged `applying profile 'desk' (4 ops)` at 18:49:29 UTC and `layout already matches profile 'desk'` at 18:49:34. `status` then showed `YCB261701158` mirroring again. |
+| No apply loop | The one `applying` line was followed directly by `already matches`, with nothing after it. |
+
+Observations from this run:
+
+- **The Intel CG UUID stayed with its panel again.** `AFB0F297…` reported `YCB261701158` and `D8629C5E…` reported `YCB261701165` in both role assignments. With July, that is three observations, not a rule. How the role swap was produced (cable swap or System Settings) was not recorded.
+- **The display mode follows the role, not the panel.** Whichever panel mirrors the built-in runs at 1920x1200; the extended one runs at 1920x1080.
+- **Real EDID fixtures are still missing.** The dock was unplugged before the ViewSonic EDIDs were captured, so P2 Step 6 remains open.
 
 ## Environment
 
