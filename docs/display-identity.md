@@ -158,13 +158,20 @@ What happens to an old profile depends on your displays:
 
 To migrate a refused profile:
 
+0. Restart the daemon so it runs the new binary: `dejaview uninstall`, then
+   `dejaview install`. Check that `~/Library/Logs/dejaview/dejaview.log` shows a new
+   `dejaview daemon started` line. A daemon from before the upgrade keeps matching by
+   CG UUID and reverts a manual drag.
 1. Arrange the displays the way you want them. Drag them in System Settings if
-   needed. The daemon doesn't revert your change while the profile is refused.
+   needed. The new daemon doesn't revert your change while the profile is refused.
 2. Run `dejaview save <name>` with the same name as the old profile.
 
 If you save the layout under a new name instead, the new profile can match, and
 DéjàView skips the refused profile. If no other profile matches, you still see the
 re-save message.
+
+Running `save` or `rm` with a v1.0.x binary removes the panel serials from every
+profile; re-save afterwards.
 
 Re-save while the layout is physically correct. If you save in a swapped state, the
 profile records the swapped arrangement.

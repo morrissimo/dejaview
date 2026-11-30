@@ -10,7 +10,7 @@ The proposed fix keys each display on the EDID text serial of the panel. DéjàV
 
 ## Resolution
 
-Fixed on branch `fix/panel-identity`. DéjàView now binds displays by panel serial and refuses ambiguous pre-serial profiles until they are re-saved. See [display-identity.md](display-identity.md). This document is the evidence behind that change. Its "Proposed fix" and "Workaround before the fix" sections describe the state before the fix.
+Addressed in PR #2 (panel-serial binding). Hardware verification on both Macs is pending; results will be recorded here. DéjàView now binds displays by panel serial and refuses ambiguous pre-serial profiles until they are re-saved. See [display-identity.md](display-identity.md). This document is the evidence behind that change. Its "Proposed fix" and "Workaround before the fix" sections describe the state before the fix.
 
 A fifth read at 15:21 UTC on 2026-11-30 was still in the swapped state: `76CE38AC…` on `dispext1` with `YCB261701165`, and `9A33F85F…` on `dispext0` with `YCB261701158`. That makes the CG UUID stay with the display engine in 5 of 5 reads. The tables below record the first four.
 
