@@ -51,6 +51,73 @@ when displays reconnect.
 > at login. The ad-hoc signing step above quiets the repeat notifications but the
 > "unknown developer" label only goes away with a paid Developer ID + notarization.
 
+## Upgrading
+
+Rebuild, replace the binary, then reinstall the daemon. The reinstall matters:
+launchd keeps running the old binary until you do it.
+
+1. Pull the latest source and build:
+   ```bash
+   git pull
+   swift build -c release
+   ```
+
+2. Replace the installed binary:
+   ```bash
+   /bin/cp -f .build/release/dejaview /usr/local/bin/
+   ```
+   Use `/bin/cp -f` (or `command cp -f`) rather than plain `cp`. If your shell
+   aliases `cp` to `cp -i`, the copy prompts before overwriting, and an unconfirmed
+   prompt silently leaves the old binary in place.
+
+3. (Optional) Ad-hoc code-sign the new binary:
+   ```bash
+   codesign --force --sign - /usr/local/bin/dejaview
+   ```
+
+4. Restart the daemon on the new binary:
+   ```bash
+   dejaview uninstall
+   dejaview install
+   ```
+
+5. Check that `~/Library/Logs/dejaview/dejaview.log` shows a new
+   `dejaview daemon started` line.
+
+Step 4 also repairs a LaunchAgent written by v1.0.x, whose `dejaview install` could
+write a broken binary path when run from a directory other than the binary's own.
+
+### Upgrading from v1.0.x with two same-model monitors
+
+Profiles saved by v1.0.x identify displays by CoreGraphics UUID only. If two
+connected monitors are the same make and model, DéjàView refuses such a profile:
+it applies nothing, and it logs and prints a "saved before panel serials" message
+that tells you to re-save. `dejaview status` shows
+`Decision: profile '<name>' needs re-saving`.
+
+To fix a refused profile:
+
+1. Complete the upgrade steps above, including the daemon restart. A v1.0.x daemon
+   left running keeps matching displays by CoreGraphics UUID and reverts your
+   manual drags.
+2. Arrange the displays correctly. The new daemon doesn't revert your drags while
+   the profile is refused.
+3. Save the layout under the same name:
+   ```bash
+   dejaview save <name>
+   ```
+
+Re-save only while the layout is physically correct.
+
+Other profiles keep working as before. They may show a soft hint to re-save.
+
+For details, see [Migrating a profile](docs/display-identity.md#migrating-a-profile).
+
+### Downgrading
+
+If you run `save` or `rm` with a v1.0.x binary, it drops the panel serials from
+every profile. Re-save your profiles after you return to the newer binary.
+
 ## Usage
 
 ### Save a layout
@@ -149,12 +216,8 @@ warning once per daemon start.
 
 **Profiles saved before panel serials need a re-save in one case.** If an old profile
 covers two same-model displays, DéjàView refuses to apply it until you re-save it.
-Other old profiles keep working with a hint to re-save. After you install the new
-binary, restart the daemon (`dejaview uninstall`, then `dejaview install`). A daemon
-from before the upgrade keeps matching by CG UUID and reverts your manual change.
-To migrate, arrange the displays correctly (the new daemon won't revert your change),
-then run `dejaview save <name>`.
-See [Migrating a profile](docs/display-identity.md#migrating-a-profile).
+Other old profiles keep working with a hint to re-save. See
+[Upgrading from v1.0.x with two same-model monitors](#upgrading-from-v10x-with-two-same-model-monitors).
 
 For the mechanics and hardware evidence, see
 **[docs/display-identity.md](docs/display-identity.md)**.
