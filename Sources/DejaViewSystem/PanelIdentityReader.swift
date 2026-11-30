@@ -29,19 +29,19 @@ enum PanelIdentityReader {
     /// True when the private CoreDisplay function could be resolved.
     static var symbolAvailable: Bool { infoDictionary != nil }
 
-    /// The un-normalized serial of `id`, and whether its info dictionary had an `IODisplayLocation`.
+    /// The un-normalized serial of `id`, or nil.
     ///
     /// Lookup order: Apple Silicon `DisplayAttributes.ProductAttributes.AlphanumericSerialNumber`
     /// on the registry node, then the EDID text serial (from the dictionary, else the node).
-    static func rawSerial(for id: CGDirectDisplayID) -> (serial: String?, hadLocation: Bool) {
+    static func rawSerial(for id: CGDirectDisplayID) -> String? {
         guard let infoDictionary,
               let info = infoDictionary(id)?.takeRetainedValue() as? [String: Any] else {
-            return (nil, false)
+            return nil
         }
 
         guard let location = info["IODisplayLocation"] as? String else {
             // No registry path: the dictionary's own EDID is the only remaining source.
-            return (edidSerial(info["IODisplayEDID"]), false)
+            return edidSerial(info["IODisplayEDID"])
         }
 
         let node = IORegistryEntryFromPath(kIOMainPortDefault, location)
@@ -54,13 +54,13 @@ enum PanelIdentityReader {
            let product = attributes["ProductAttributes"] as? [String: Any],
            let serial = product["AlphanumericSerialNumber"] as? String,
            PanelIdentity.normalize(serial) != nil {
-            return (serial, true)
+            return serial
         }
 
         // Intel: EDID from the dictionary, else from the node.
         var edid = info["IODisplayEDID"]
         if edid == nil, node != IO_OBJECT_NULL { edid = property(node, "IODisplayEDID") }
-        return (edidSerial(edid), true)
+        return edidSerial(edid)
     }
 
     /// One property of a registry entry, bridged to a Swift value.

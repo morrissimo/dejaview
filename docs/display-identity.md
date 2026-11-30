@@ -94,15 +94,18 @@ observed this once, on the Intel Mac, on 2026-11-30.
 starting. We have probed it only on macOS 26. We don't know whether it exists on
 macOS 13, the minimum supported version.
 
-If the function is missing, or returns no usable location, DéjàView identifies all
-displays by CG UUID. It then logs this warning once per daemon start, and `dejaview
-status` prints it:
+If the function is missing, DéjàView identifies all displays by CG UUID. It then logs
+this warning once per daemon start, and `dejaview status` prints it:
 
 ```
 WARNING: panel serials are unavailable on this system — identifying displays by CoreGraphics UUID only
 ```
 
 On such a system, same-model displays have the Apple Silicon problem described above.
+
+A single display that reports no location or serial (for example, the placeholder an
+Apple Silicon Mac shows when it is lid-closed and undocked) does not trigger this
+warning. That display is identified by CG UUID, like the built-in.
 
 ## What still cannot work
 
