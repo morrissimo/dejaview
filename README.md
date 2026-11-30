@@ -9,7 +9,7 @@ DéjàView remembers and auto-restores your macOS display arrangements.
 
 When you reconnect a dock or external displays to your Mac, macOS often restores the *wrong* arrangement — most painfully when you have two identical monitors, where macOS can silently swap which panel mirrors and which extends on each reconnect. DéjàView captures your display layouts as named profiles (including mirror relationships) and, via a lightweight background daemon, automatically re-applies the matching one the moment that exact set of displays reconnects.
 
-DéjàView matches each display by its CoreGraphics UUID (`CGDisplayCreateUUIDFromDisplayID`) — the same per-display identity `displayplacer` calls a *persistent* screen id. It doesn't invent an identity of its own; it relies on that UUID staying pinned to each physical panel, which holds as long as the panels are distinguishable (e.g. two same-model monitors with different EDID serials — most are). Given that, it restores the correct **arrangement** — positions, main display, and mirror/extend roles — even when macOS assigns them to the wrong panels on reconnect. What it *can't* fix is the identity itself scrambling between two genuinely indistinguishable panels; see [Known limitations](#known-limitations).
+DéjàView identifies each display by its EDID panel serial when it can read a unique one, and by its CoreGraphics UUID (`CGDisplayCreateUUIDFromDisplayID`) otherwise. The serial matters because on Apple Silicon the CG UUID can stay with a display engine while two same-model panels swap engines on a re-dock. Given a stable identity, DéjàView restores the correct **arrangement** (positions, main display, and mirror/extend roles). What it *can't* fix is two same-model displays with identical or missing serials; see [Known limitations](#known-limitations).
 
 ## Requirements
 
@@ -110,9 +110,10 @@ dejaview uninstall
 
 ## How Matching Works
 
-Profiles match by **exact display-set identity**. Each display has a stable UUID
-(from CoreGraphics — see [Known limitations](#known-limitations)). A profile applies
-only when your Mac is connected to exactly the same set of displays (by UUID) that
+Profiles match by **exact display-set identity**. Each display is identified by its
+panel serial when one is readable and unique, and by its CoreGraphics UUID otherwise
+(see [docs/display-identity.md](docs/display-identity.md)). A profile applies
+only when your Mac is connected to exactly the same set of displays that
 were connected when you saved it.
 
 This means:
@@ -133,22 +134,23 @@ loops on the reconfiguration its own changes trigger.
 
 ## Known limitations
 
-**DéjàView restores *arrangements*, not *identities*.** It matches displays by
-CoreGraphics' `CGDisplayCreateUUIDFromDisplayID` (the same per-display UUID
-`displayplacer` calls a *persistent* screen id) and, given a stable identity, puts the
-positions and mirror/extend roles back where you saved them. It does **not** solve the
-separate, well-known problem of that UUID *itself* jumping between two panels — which
-happens only when the panels are genuinely indistinguishable, i.e. their **EDIDs are
-byte-for-byte identical** (same model *and* same/blank text serial). There is then no
-data to tell them apart, so no tool on any OS can pin an arrangement to one versus the
-other across a port swap.
+**Same-model displays need distinct serials.** If two connected displays share a model
+and have identical or no readable serials, DéjàView can't tell them apart. It falls
+back to the CG UUID, which may move between them, and logs a warning. No software on
+any platform can fix this, because the displays report no data that differs.
 
-In practice two same-model monitors usually *do* differ: CoreGraphics reads the EDID
-text-descriptor serial even when the numeric serial is blank (verified on two identical
-ViewSonic panels), so their UUIDs stay distinct and DéjàView works. When it does hit a
-genuine collision, it logs a warning rather than mis-handling a panel.
+**The serial comes from a private macOS function.** DéjàView loads
+`CoreDisplay_DisplayCreateInfoDictionary` with `dlsym`. We have probed it only on
+macOS 26. If it's missing, DéjàView identifies all displays by CG UUID and logs a
+warning once per daemon start.
 
-For the full mechanics and real-hardware evidence, see
+**Profiles saved before panel serials need a re-save in one case.** If an old profile
+covers two same-model displays, DéjàView refuses to apply it until you re-save it.
+Other old profiles keep working with a hint to re-save. To migrate, arrange the
+displays correctly (the daemon won't revert your change), then run `dejaview save <name>`.
+See [Migrating a profile](docs/display-identity.md#migrating-a-profile).
+
+For the mechanics and hardware evidence, see
 **[docs/display-identity.md](docs/display-identity.md)**.
 
 ## Profile Storage
