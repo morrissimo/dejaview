@@ -20,6 +20,9 @@ public final class Daemon: @unchecked Sendable {
     // PlanBuilder yields an empty plan → DecisionEngine returns .alreadyCorrect
     // → no second apply is issued.
     private(set) public var isSuppressing = false
+    // Log-once state, per daemon lifetime.
+    private var loggedPanelIdentityUnavailable = false
+    private var hintedProfiles: Set<String> = []
 
     public init(reader: DisplayReading,
                 applier: DisplayApplying,
@@ -43,15 +46,25 @@ public final class Daemon: @unchecked Sendable {
             if !dups.isEmpty {
                 log("WARNING: multiple displays share the same identity (\(dups.map(\.rawValue).joined(separator: ", "))) — DéjàView cannot reliably tell them apart. See docs/display-identity.md")
             }
+            for model in current.indistinguishableModels {
+                let n = current.displays.filter { $0.model == model }.count
+                log("WARNING: \(n) displays of the same model (vendor \(model.vendor), product \(model.product)) cannot be told apart by serial — falling back to the CoreGraphics UUID, which may move between them. See docs/display-identity.md")
+            }
+            if current.panelIdentityUnavailable && !loggedPanelIdentityUnavailable {
+                loggedPanelIdentityUnavailable = true
+                log("WARNING: panel serials are unavailable on this system — identifying displays by CoreGraphics UUID only")
+            }
             let profiles = try store.load()
             switch DecisionEngine.decide(current: current, profiles: profiles) {
             case .noMatch:
                 log("no profile matches current displays")
             case .alreadyCorrect(let name):
+                hintLegacy(name, profiles: profiles, current: current)
                 log("layout already matches profile '\(name)'")
             case .needsResave(let name):
                 log("profile '\(name)' was saved before panel serials and cannot tell same-model displays apart — not applying it. Fix the layout, then run: dejaview save \(name) (same name) or dejaview rm \(name)")
             case .apply(let name, let plan):
+                hintLegacy(name, profiles: profiles, current: current)
                 log("applying profile '\(name)' (\(plan.ops.count) ops)")
                 isSuppressing = true
                 defer { isSuppressing = false }
@@ -60,5 +73,16 @@ public final class Daemon: @unchecked Sendable {
         } catch {
             log("settle failed: \(error)")
         }
+    }
+
+    /// Logs, once per profile name, that a matched profile still binds by CoreGraphics
+    /// UUID although a panel serial is now available.
+    private func hintLegacy(_ name: String, profiles: [Profile], current: CurrentState) {
+        guard !hintedProfiles.contains(name),
+              let profile = profiles.first(where: { $0.name == name }) else { return }
+        let n = ProfileMatcher.uuidBoundCount(profile, current)
+        guard n > 0 else { return }
+        hintedProfiles.insert(name)
+        log("profile '\(name)' identifies \(n) display(s) by CoreGraphics UUID although a panel serial is available — re-save it while the layout is physically correct (docs/display-identity.md#migrating-a-profile)")
     }
 }
