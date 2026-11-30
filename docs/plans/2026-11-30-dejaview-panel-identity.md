@@ -148,7 +148,7 @@ With both ViewSonics on the Intel rig and one external hardware-mirroring the bu
 - [ ] **Step 3:** Implement `EDID.textSerial`, `PanelIdentity.normalize`, `PanelIdentity.effectiveSerials`.
 - [ ] **Step 4:** `swift test` → green.
 - [ ] **Step 5:** Commit `feat: parse EDID text serial and normalize panel serials`.
-- [ ] **Step 6 (at P8, with the ViewSonics attached to the Intel rig):** replace the spliced fixtures with the two real 128-byte base blocks (`ioreg -l -w0 | grep IODisplayEDID`, first 256 hex chars each). Commit `test: use real ViewSonic EDID fixtures`.
+- [x] **Step 6 (at P8, with the ViewSonics attached to the Intel rig):** replace the spliced fixtures with the two real 128-byte base blocks (`ioreg -l -w0 | grep IODisplayEDID`, first 256 hex chars each). Commit `test: use real ViewSonic EDID fixtures`. — Done 2026-11-30. The decode tests use the real blocks; the 18-byte descriptors stay for the slot and extension tests, and a new test checks that they match the real blocks' bytes.
 
 ---
 
@@ -291,7 +291,7 @@ Run on **both** Macs with both ViewSonics. Record results in the investigation d
 **Intel (MacBookPro16,1) — no regression:**
 - [x] Gated tests green; `status` shows `YCB261701158` / `YCB261701165`, including while one external hardware-mirrors the built-in.
 - [x] Old `desk` profile is refused (`needs re-saving`, expected per item 9). Re-save; role-swap replug still restores (mirror-fix plan, M4 step 5). — Results: `docs/display-identity-investigation.md`, "Hardware verification: Intel".
-- [ ] Do P2 Step 6 (real EDID fixtures).
+- [x] Do P2 Step 6 (real EDID fixtures).
 
 **Both:**
 - [ ] No apply loop: after one `applying`, the next line is `already matches`.

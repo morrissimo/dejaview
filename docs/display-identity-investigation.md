@@ -54,7 +54,7 @@ Observations from this run:
 - **The Intel CG UUID stayed with its panel again.** `AFB0F297…` reported `YCB261701158` and `D8629C5E…` reported `YCB261701165` in both role assignments. The role swap was produced by swapping the two cables at the dock, so each UUID followed its panel across a port change. With July, that is three observations, not a rule.
 - **The Apple Silicon Mac handled the swapped cables too.** The dock went back to the Apple Silicon Mac with the cables still swapped, and the branch build restored the correct layout there (reported by Robert; logs not captured).
 - **The display mode follows the role, not the panel.** Whichever panel mirrors the built-in runs at 1920x1200; the extended one runs at 1920x1080.
-- **Real EDID fixtures are still missing.** The dock was unplugged before the ViewSonic EDIDs were captured, so P2 Step 6 remains open.
+- **The real EDIDs are now test fixtures.** The two ViewSonic base blocks were captured with `ioreg` after the dock returned (checksums valid). They are identical except for the `0xFF` serial descriptor at offset 72 and the checksum byte.
 
 ## Environment
 
