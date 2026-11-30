@@ -24,16 +24,18 @@ public struct QuartzDisplayReader: DisplayReading {
         let raw = ids.map { id in
             (model: DisplayModelID(vendor: Int(CGDisplayVendorNumber(id)),
                                    product: Int(CGDisplayModelNumber(id))),
-             read: PanelIdentityReader.rawSerial(for: id))
+             serial: PanelIdentityReader.rawSerial(for: id))
         }
-        let serials = PanelIdentity.effectiveSerials(raw.map { (model: $0.model, serial: $0.read.serial) })
+        let serials = PanelIdentity.effectiveSerials(raw.map { (model: $0.model, serial: $0.serial) })
 
         let displays: [Display] = try ids.indices.map { i in
             try Self.display(for: ids[i], mainID: mainID, model: raw[i].model, serial: serials[i])
         }
-        let unavailable = !PanelIdentityReader.symbolAvailable
-            || (!raw.isEmpty && !raw.contains { $0.read.hadLocation })
-        return CurrentState(displays: displays, panelIdentityUnavailable: unavailable)
+        // Only a missing symbol means serials are unavailable on this system. A display
+        // without an IODisplayLocation (e.g. the lid-closed placeholder on Apple Silicon)
+        // just has no serial; it must not trigger the system-wide warning.
+        return CurrentState(displays: displays,
+                            panelIdentityUnavailable: !PanelIdentityReader.symbolAvailable)
     }
 
     private static func display(
